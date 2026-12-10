@@ -267,14 +267,191 @@ export const STAGE_LABELS: Record<PlantStage, string> = {
 export type CareSlot = 'noon' | 'afternoon' | 'evening';
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export type WindStrength = 'calm' | 'breezy' | 'strong' | 'gale';
-export type PotStyle = 'terracotta' | 'jade' | 'ceramic_white';
+export type WallPattern = 'brick' | 'plaster' | 'wood' | 'tile';
+export type WallColor =
+  | 'terracotta'
+  | 'cream'
+  | 'sage'
+  | 'slate_blue'
+  | 'warm_oak'
+  | 'stone';
+export type WindowFrameStyle = 'cream' | 'walnut' | 'forest' | 'sky' | 'charcoal';
+export type PotStyle =
+  | 'terracotta'
+  | 'jade'
+  | 'ceramic_white'
+  | 'cobalt'
+  | 'butter'
+  | 'rattan';
 export type DecorItemCode =
   | 'tea_cup'
   | 'mini_lamp'
   | 'sleeping_cat'
+  | 'stacked_books'
+  | 'succulent_mini'
+  | 'candle_jar'
+  | 'fairy_lights'
   | 'wind_chime'
+  | 'vintage_radio'
   | 'photo_frame'
+  | 'hanging_ivy'
   | 'snow_globe';
+
+export interface WallPatternInfo {
+  key: WallPattern;
+  label: string;
+  desc: string;
+}
+
+export const WALL_PATTERNS: WallPatternInfo[] = [
+  { key: 'brick', label: 'Gạch cổ điển', desc: 'Ấm áp, mộc mạc' },
+  { key: 'plaster', label: 'Tường sơn mịn', desc: 'Tối giản, hiện đại' },
+  { key: 'wood', label: 'Gỗ ốp dọc', desc: 'Mộc mạc kiểu cabin' },
+  { key: 'tile', label: 'Gạch thẻ sứ', desc: 'Sáng sủa, tinh tế' },
+];
+
+export interface WallColorInfo {
+  key: WallColor;
+  label: string;
+  base: string;
+  accent: string;
+  mortar: string;
+  swatch: string;
+  bricks: string[];
+}
+
+export const WALL_COLORS: WallColorInfo[] = [
+  {
+    key: 'terracotta',
+    label: 'Gạch nung',
+    base: '#C88D74',
+    accent: '#B3765C',
+    mortar: '#E4D8CC',
+    swatch: '#C8856A',
+    bricks: ['#CE927A', '#C48169', '#BC7B63', '#D49E86', '#B7755E', '#CA8B73'],
+  },
+  {
+    key: 'cream',
+    label: 'Kem ấm',
+    base: '#EFE7D8',
+    accent: '#E2D6C2',
+    mortar: '#F8F4EC',
+    swatch: '#EFE7D8',
+    bricks: ['#F2ECE0', '#EAE1D0', '#E4D9C6', '#F4EFE4', '#E7DEC9', '#EDE5D5'],
+  },
+  {
+    key: 'sage',
+    label: 'Xanh lá xô',
+    base: '#C6D9CC',
+    accent: '#AEC8B6',
+    mortar: '#E7F0EA',
+    swatch: '#B5CEBD',
+    bricks: ['#CBE0D1', '#BFD5C6', '#B3CBB9', '#D3E5D8', '#B8D0C0', '#C3D8C9'],
+  },
+  {
+    key: 'slate_blue',
+    label: 'Xanh khói',
+    base: '#BCCBD8',
+    accent: '#A3B6C6',
+    mortar: '#E5ECF2',
+    swatch: '#A9BCCC',
+    bricks: ['#C5D3DF', '#B7C7D5', '#AABBCA', '#CEDAE4', '#B2C3D2', '#BFCEDB'],
+  },
+  {
+    key: 'warm_oak',
+    label: 'Gỗ sồi ấm',
+    base: '#D5B895',
+    accent: '#C09E77',
+    mortar: '#EADBC8',
+    swatch: '#CBA882',
+    bricks: ['#DBC1A0', '#CFAF8B', '#C4A27C', '#E0C8AA', '#CAAB87', '#D6B896'],
+  },
+  {
+    key: 'stone',
+    label: 'Xám đá',
+    base: '#CFD5D7',
+    accent: '#B8C0C3',
+    mortar: '#ECEFEF',
+    swatch: '#BFC6C9',
+    bricks: ['#D7DCDF', '#C9D0D3', '#BEC6C9', '#DEE2E4', '#C4CCCF', '#CFD5D8'],
+  },
+];
+
+export interface WindowFrameStyleInfo {
+  key: WindowFrameStyle;
+  label: string;
+  frameLight: string;
+  frameMid: string;
+  frameDark: string;
+  sillTop: string;
+  sillFront: string;
+  awningLight: string;
+  awningDark: string;
+  swatch: string;
+}
+
+export const WINDOW_FRAME_STYLES: WindowFrameStyleInfo[] = [
+  {
+    key: 'cream',
+    label: 'Trắng kem',
+    frameLight: '#FDFBF7',
+    frameMid: '#EAE4D9',
+    frameDark: '#D4CCC0',
+    sillTop: '#FFFFFF',
+    sillFront: '#E7E0D5',
+    awningLight: '#F3EFE6',
+    awningDark: '#E3DDD0',
+    swatch: '#F3EFE6',
+  },
+  {
+    key: 'walnut',
+    label: 'Gỗ óc chó',
+    frameLight: '#9C7355',
+    frameMid: '#7D583E',
+    frameDark: '#5E3F2B',
+    sillTop: '#B58969',
+    sillFront: '#7A543A',
+    awningLight: '#EADCCB',
+    awningDark: '#D5C2AA',
+    swatch: '#7D583E',
+  },
+  {
+    key: 'forest',
+    label: 'Xanh rêu',
+    frameLight: '#5C826E',
+    frameMid: '#446855',
+    frameDark: '#304E3E',
+    sillTop: '#759B87',
+    sillFront: '#466A57',
+    awningLight: '#E5EFE8',
+    awningDark: '#CEE0D4',
+    swatch: '#446855',
+  },
+  {
+    key: 'sky',
+    label: 'Xanh pastel',
+    frameLight: '#98B9CE',
+    frameMid: '#799EB5',
+    frameDark: '#5C8199',
+    sillTop: '#B4CFE0',
+    sillFront: '#7B9FB6',
+    awningLight: '#EAF3F8',
+    awningDark: '#D3E4EE',
+    swatch: '#799EB5',
+  },
+  {
+    key: 'charcoal',
+    label: 'Than chì',
+    frameLight: '#596369',
+    frameMid: '#3E474D',
+    frameDark: '#2A3136',
+    sillTop: '#737D83',
+    sillFront: '#434C52',
+    awningLight: '#E5E8EA',
+    awningDark: '#CFD5D8',
+    swatch: '#3E474D',
+  },
+];
 
 export interface PotStyleInfo {
   key: PotStyle;
@@ -318,6 +495,36 @@ export const POT_STYLES: PotStyleInfo[] = [
     rimDark: '#DDD6C9',
     stroke: '#B5ADA0',
   },
+  {
+    key: 'cobalt',
+    label: 'Gốm xanh lam',
+    bodyLight: '#9AC0DF',
+    bodyMid: '#76A2C9',
+    bodyDark: '#5785B0',
+    rimLight: '#8CB4D6',
+    rimDark: '#4D79A3',
+    stroke: '#3A5F85',
+  },
+  {
+    key: 'butter',
+    label: 'Gốm vàng bơ',
+    bodyLight: '#F9E6A2',
+    bodyMid: '#F1D47C',
+    bodyDark: '#DEC062',
+    rimLight: '#F6DF91',
+    rimDark: '#D4B352',
+    stroke: '#A88934',
+  },
+  {
+    key: 'rattan',
+    label: 'Chậu mây đan',
+    bodyLight: '#E8CFA7',
+    bodyMid: '#D5B483',
+    bodyDark: '#BC9662',
+    rimLight: '#DFC295',
+    rimDark: '#AD8652',
+    stroke: '#87653A',
+  },
 ];
 
 export interface DecorItemInfo {
@@ -328,12 +535,20 @@ export interface DecorItemInfo {
 }
 
 export const DECOR_ITEMS: DecorItemInfo[] = [
+  // Miễn phí từ đầu (8 món)
   { code: 'tea_cup', name: 'Cốc trà nóng', slot: 'left', unlockStreakDays: 0 },
-  { code: 'mini_lamp', name: 'Đèn bàn mini', slot: 'right', unlockStreakDays: 0 },
   { code: 'sleeping_cat', name: 'Mèo ngủ', slot: 'left', unlockStreakDays: 0 },
+  { code: 'stacked_books', name: 'Chồng sách nhỏ', slot: 'left', unlockStreakDays: 0 },
+  { code: 'succulent_mini', name: 'Sen đá tí hon', slot: 'left', unlockStreakDays: 0 },
+  { code: 'mini_lamp', name: 'Đèn bàn mini', slot: 'right', unlockStreakDays: 0 },
+  { code: 'candle_jar', name: 'Nến thơm', slot: 'right', unlockStreakDays: 0 },
+  { code: 'fairy_lights', name: 'Đèn đom đóm', slot: 'top', unlockStreakDays: 0 },
+  // Mở khóa theo chuỗi ngày chăm (5 món)
   { code: 'wind_chime', name: 'Chuông gió', slot: 'top', unlockStreakDays: 3 },
-  { code: 'photo_frame', name: 'Khung ảnh mini', slot: 'right', unlockStreakDays: 7 },
-  { code: 'snow_globe', name: 'Quả cầu tuyết', slot: 'right', unlockStreakDays: 14 },
+  { code: 'photo_frame', name: 'Khung ảnh mini', slot: 'right', unlockStreakDays: 3 },
+  { code: 'vintage_radio', name: 'Radio cổ điển', slot: 'left', unlockStreakDays: 5 },
+  { code: 'hanging_ivy', name: 'Dây thường xuân', slot: 'top', unlockStreakDays: 7 },
+  { code: 'snow_globe', name: 'Quả cầu tuyết', slot: 'right', unlockStreakDays: 10 },
 ];
 
 export function getNextSlotCountdown(now: Date = new Date()): {

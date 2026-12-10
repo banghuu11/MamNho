@@ -14,6 +14,9 @@ import {
   PotStyle,
   SEASONS,
   Season,
+  WallColor,
+  WallPattern,
+  WindowFrameStyle,
   getCurrentCareSlot,
   getCurrentSeason,
   getStageFromSlotCount,
@@ -126,6 +129,9 @@ interface PersistedGameState {
   streakDays: number;
   countedToday: boolean;
   potStyle: PotStyle;
+  wallPattern: WallPattern;
+  wallColor: WallColor;
+  frameStyle: WindowFrameStyle;
   equippedDecor: {
     left: DecorItemCode | null;
     right: DecorItemCode | null;
@@ -170,8 +176,11 @@ export function useGameStore(
   const [streakDays, setStreakDays] = useState(0);
   const [countedToday, setCountedToday] = useState(false);
 
-  // Kệ trang trí bệ cửa sổ & kiểu chậu
+  // Kệ trang trí bệ cửa sổ, kiểu tường, khung cửa & kiểu chậu
   const [potStyle, setPotStyle] = useState<PotStyle>('terracotta');
+  const [wallPattern, setWallPattern] = useState<WallPattern>('brick');
+  const [wallColor, setWallColor] = useState<WallColor>('terracotta');
+  const [frameStyle, setFrameStyle] = useState<WindowFrameStyle>('cream');
   const [equippedDecor, setEquippedDecor] = useState<{
     left: DecorItemCode | null;
     right: DecorItemCode | null;
@@ -231,6 +240,9 @@ export function useGameStore(
           if (typeof parsed.streakDays === 'number') setStreakDays(parsed.streakDays);
           if (typeof parsed.countedToday === 'boolean') setCountedToday(parsed.countedToday);
           if (parsed.potStyle) setPotStyle(parsed.potStyle);
+          if (parsed.wallPattern) setWallPattern(parsed.wallPattern);
+          if (parsed.wallColor) setWallColor(parsed.wallColor);
+          if (parsed.frameStyle) setFrameStyle(parsed.frameStyle);
           if (parsed.equippedDecor) setEquippedDecor(parsed.equippedDecor);
           if (Array.isArray(parsed.logs)) setLogs(parsed.logs);
           if (typeof parsed.stock === 'number') setStock(parsed.stock);
@@ -272,6 +284,9 @@ export function useGameStore(
         streakDays,
         countedToday,
         potStyle,
+        wallPattern,
+        wallColor,
+        frameStyle,
         equippedDecor,
         logs,
         stock,
@@ -298,6 +313,9 @@ export function useGameStore(
     streakDays,
     countedToday,
     potStyle,
+    wallPattern,
+    wallColor,
+    frameStyle,
     equippedDecor,
     logs,
     stock,
@@ -835,6 +853,9 @@ export function useGameStore(
     setCareDays(0);
     setStreakDays(0);
     setPotStyle('terracotta');
+    setWallPattern('brick');
+    setWallColor('terracotta');
+    setFrameStyle('cream');
     setEquippedDecor({ left: 'tea_cup', right: null, top: null });
     setDecorModal(false);
     setCountedToday(false);
@@ -874,6 +895,9 @@ export function useGameStore(
       careDays,
       streakDays,
       potStyle,
+      wallPattern,
+      wallColor,
+      frameStyle,
       equippedDecor,
       decorModal,
       logs,
@@ -899,6 +923,9 @@ export function useGameStore(
       setDemoModal,
       setDecorModal,
       setPotStyle,
+      setWallPattern,
+      setWallColor,
+      setFrameStyle,
       toggleDecorItem,
       claimCurrentSlot,
       care,

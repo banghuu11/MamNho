@@ -8,8 +8,13 @@ import {
   DecorItemCode,
   DigitalGiftItem,
   PotStyle,
+  SEASONS,
+  STAGE_LABELS,
   Season,
+  WallColor,
+  WallPattern,
   WindStrength,
+  WindowFrameStyle,
 } from '../constants/game';
 import { WeatherCondition } from '../hooks/useRealtimeWeather';
 import { useTheme } from '../theme/tokens';
@@ -23,6 +28,9 @@ interface GardenScreenProps {
   fertilizerDone: boolean;
   streakDays: number;
   potStyle: PotStyle;
+  wallPattern: WallPattern;
+  wallColor: WallColor;
+  frameStyle: WindowFrameStyle;
   equippedDecor: {
     left: DecorItemCode | null;
     right: DecorItemCode | null;
@@ -44,6 +52,12 @@ interface GardenScreenProps {
   onOpenSeedBag: () => void;
   onOpenJournal: () => void;
   onOpenDecor: () => void;
+  onApplyRoomPreset: (preset: {
+    wallPattern: WallPattern;
+    wallColor: WallColor;
+    frameStyle: WindowFrameStyle;
+    potStyle: PotStyle;
+  }) => void;
 }
 
 export function GardenScreen({
@@ -54,6 +68,9 @@ export function GardenScreen({
   fertilizerDone,
   streakDays,
   potStyle,
+  wallPattern,
+  wallColor,
+  frameStyle,
   equippedDecor,
   currentPlant,
   season,
@@ -71,8 +88,11 @@ export function GardenScreen({
   onOpenSeedBag,
   onOpenJournal,
   onOpenDecor,
+  onApplyRoomPreset,
 }: GardenScreenProps) {
   const { colors } = useTheme();
+  const seasonLabel = SEASONS.find((s) => s.key === season)?.label ?? 'Xuân';
+  const stageLabel = STAGE_LABELS[stage] ?? 'hạt';
 
   return (
     <View>
@@ -80,6 +100,9 @@ export function GardenScreen({
         stage={stage}
         flower={currentPlant}
         potStyle={potStyle}
+        wallPattern={wallPattern}
+        wallColor={wallColor}
+        frameStyle={frameStyle}
         equippedDecor={equippedDecor}
         happy={happy}
         fx={fx}
@@ -90,6 +113,19 @@ export function GardenScreen({
         temperature={temperature}
         weatherLabel={weatherLabel}
       />
+
+      <View style={styles.metaPillsRow}>
+        <View style={[styles.metaPill, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <Text style={[styles.metaPillText, { color: colors.ink }]}>
+            Mùa {seasonLabel}
+          </Text>
+        </View>
+        <View style={[styles.metaPill, { backgroundColor: colors.rose, borderColor: colors.line }]}>
+          <Text style={[styles.metaPillText, { color: colors.sageStrong }]}>
+            Trạng thái: {stageLabel}
+          </Text>
+        </View>
+      </View>
 
       <View style={styles.statRow}>
         <Text style={[styles.statLabel, { color: colors.muted }]}>
@@ -108,6 +144,11 @@ export function GardenScreen({
         waterDone={waterDone}
         fertilizerDone={fertilizerDone}
         streakDays={streakDays}
+        potStyle={potStyle}
+        wallPattern={wallPattern}
+        wallColor={wallColor}
+        frameStyle={frameStyle}
+        equippedDecor={equippedDecor}
         currentPlant={currentPlant}
         totalSeedsInBag={totalSeedsInBag}
         onCare={onCare}
@@ -115,17 +156,35 @@ export function GardenScreen({
         onOpenSeedBag={onOpenSeedBag}
         onOpenJournal={onOpenJournal}
         onOpenDecor={onOpenDecor}
+        onApplyRoomPreset={onApplyRoomPreset}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  metaPillsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    gap: 8,
+  },
+  metaPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  metaPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
   statRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 14,
+    marginTop: 10,
     marginBottom: 4,
   },
   statLabel: {

@@ -164,6 +164,9 @@ export default function App() {
               fertilizerDone={state.currentSlotFertilizerDone}
               streakDays={state.streakDays}
               potStyle={state.potStyle}
+              wallPattern={state.wallPattern}
+              wallColor={state.wallColor}
+              frameStyle={state.frameStyle}
               equippedDecor={state.equippedDecor}
               currentPlant={state.currentPlant}
               season={activeSeason}
@@ -181,6 +184,12 @@ export default function App() {
               onOpenSeedBag={() => actions.setTab('collection')}
               onOpenJournal={() => actions.setTab('journal')}
               onOpenDecor={() => actions.setDecorModal(true)}
+              onApplyRoomPreset={(preset) => {
+                actions.setWallPattern(preset.wallPattern);
+                actions.setWallColor(preset.wallColor);
+                actions.setFrameStyle(preset.frameStyle);
+                actions.setPotStyle(preset.potStyle);
+              }}
             />
           )}
 
@@ -333,8 +342,14 @@ export default function App() {
           visible={state.decorModal}
           streakDays={state.streakDays}
           potStyle={state.potStyle}
+          wallPattern={state.wallPattern}
+          wallColor={state.wallColor}
+          frameStyle={state.frameStyle}
           equippedDecor={state.equippedDecor}
           onSelectPot={actions.setPotStyle}
+          onSelectWallPattern={actions.setWallPattern}
+          onSelectWallColor={actions.setWallColor}
+          onSelectFrameStyle={actions.setFrameStyle}
           onToggleDecor={actions.toggleDecorItem}
           onClose={() => actions.setDecorModal(false)}
         />

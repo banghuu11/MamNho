@@ -4,7 +4,15 @@ import Svg, { Path } from 'react-native-svg';
 import {
   CARE_SLOTS,
   CareSlot,
+  DecorItemCode,
   DigitalGiftItem,
+  POT_STYLES,
+  PotStyle,
+  WALL_COLORS,
+  WALL_PATTERNS,
+  WallColor,
+  WallPattern,
+  WindowFrameStyle,
   getNextDecorProgress,
   getNextSlotCountdown,
 } from '../../constants/game';
@@ -36,6 +44,53 @@ function CareLeafIcon({ active, color }: { active: boolean; color: string }) {
   );
 }
 
+const ROOM_PRESETS: {
+  key: string;
+  label: string;
+  swatch: string;
+  wallPattern: WallPattern;
+  wallColor: WallColor;
+  frameStyle: WindowFrameStyle;
+  potStyle: PotStyle;
+}[] = [
+  {
+    key: 'cozy',
+    label: 'Ấm áp',
+    swatch: '#C8856A',
+    wallPattern: 'brick',
+    wallColor: 'terracotta',
+    frameStyle: 'cream',
+    potStyle: 'terracotta',
+  },
+  {
+    key: 'minimal',
+    label: 'Tối giản',
+    swatch: '#EFE7D8',
+    wallPattern: 'plaster',
+    wallColor: 'cream',
+    frameStyle: 'walnut',
+    potStyle: 'ceramic_white',
+  },
+  {
+    key: 'botanical',
+    label: 'Vườn xanh',
+    swatch: '#B5CEBD',
+    wallPattern: 'tile',
+    wallColor: 'sage',
+    frameStyle: 'forest',
+    potStyle: 'jade',
+  },
+  {
+    key: 'coastal',
+    label: 'Biển chiều',
+    swatch: '#A9BCCC',
+    wallPattern: 'wood',
+    wallColor: 'slate_blue',
+    frameStyle: 'sky',
+    potStyle: 'cobalt',
+  },
+];
+
 interface CareActionsProps {
   ready: boolean;
   currentSlot: CareSlot;
@@ -43,6 +98,15 @@ interface CareActionsProps {
   waterDone: boolean;
   fertilizerDone: boolean;
   streakDays: number;
+  potStyle: PotStyle;
+  wallPattern: WallPattern;
+  wallColor: WallColor;
+  frameStyle: WindowFrameStyle;
+  equippedDecor: {
+    left: DecorItemCode | null;
+    right: DecorItemCode | null;
+    top: DecorItemCode | null;
+  };
   currentPlant: DigitalGiftItem;
   totalSeedsInBag: number;
   onCare: (type: CareType) => void;
@@ -50,6 +114,12 @@ interface CareActionsProps {
   onOpenSeedBag: () => void;
   onOpenJournal: () => void;
   onOpenDecor: () => void;
+  onApplyRoomPreset: (preset: {
+    wallPattern: WallPattern;
+    wallColor: WallColor;
+    frameStyle: WindowFrameStyle;
+    potStyle: PotStyle;
+  }) => void;
 }
 
 const SlotCountdown = React.memo(function SlotCountdown({
@@ -80,12 +150,18 @@ export const CareActions = React.memo(function CareActions({
   waterDone,
   fertilizerDone,
   streakDays,
+  potStyle,
+  wallPattern,
+  wallColor,
+  frameStyle,
+  equippedDecor,
   totalSeedsInBag,
   onCare,
   onHarvest,
   onOpenSeedBag,
   onOpenJournal,
   onOpenDecor,
+  onApplyRoomPreset,
 }: CareActionsProps) {
   const { colors } = useTheme();
 
@@ -93,6 +169,16 @@ export const CareActions = React.memo(function CareActions({
     CARE_SLOTS.find((s) => s.key === currentSlot) ?? CARE_SLOTS[0];
   const remainingInSlot = (waterDone ? 0 : 1) + (fertilizerDone ? 0 : 1);
   const decorProgress = getNextDecorProgress(streakDays);
+  const activeWallColorInfo =
+    WALL_COLORS.find((w) => w.key === wallColor) ?? WALL_COLORS[0];
+  const activeWallPatternLabel =
+    WALL_PATTERNS.find((w) => w.key === wallPattern)?.label ?? 'Gạch cổ điển';
+  const activePotLabel =
+    POT_STYLES.find((p) => p.key === potStyle)?.label ?? 'Đất nung';
+  const equippedCount =
+    (equippedDecor.left ? 1 : 0) +
+    (equippedDecor.right ? 1 : 0) +
+    (equippedDecor.top ? 1 : 0);
 
   const renderProgressAndDecorCard = () => (
     <View
@@ -145,7 +231,7 @@ export const CareActions = React.memo(function CareActions({
         >
           <AppIcon name="garden" size={20} />
           <Text style={[styles.hubActionText, { color: colors.ink }]}>
-            Kệ trang trí bệ cửa
+            Trang trí góc cửa sổ
           </Text>
         </Pressable>
 
@@ -165,6 +251,59 @@ export const CareActions = React.memo(function CareActions({
             </Text>
           </Pressable>
         )}
+      </View>
+
+      {/* Quick Room Style Presets + Active Summary */}
+      <View style={[styles.roomDivider, { backgroundColor: colors.line }]} />
+      <View style={styles.roomHeaderRow}>
+        <Text style={[styles.roomTitle, { color: colors.ink }]}>
+          Phong cách nhanh
+        </Text>
+        <Text style={[styles.roomMeta, { color: colors.muted }]}>
+          {activeWallPatternLabel} · {activePotLabel} · {equippedCount}/3 món
+        </Text>
+      </View>
+      <View style={styles.presetRow}>
+        {ROOM_PRESETS.map((preset) => {
+          const isActive =
+            wallPattern === preset.wallPattern &&
+            wallColor === preset.wallColor &&
+            frameStyle === preset.frameStyle &&
+            potStyle === preset.potStyle;
+          return (
+            <Pressable
+              key={preset.key}
+              onPress={() => onApplyRoomPreset(preset)}
+              style={({ pressed }) => [
+                styles.presetChip,
+                {
+                  backgroundColor: isActive ? colors.rose : '#FFFFFF',
+                  borderColor: isActive ? colors.roseStrong : colors.line,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.presetDot,
+                  {
+                    backgroundColor: preset.swatch,
+                    borderColor: isActive ? colors.roseStrong : 'rgba(0,0,0,0.14)',
+                  },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.presetLabel,
+                  { color: isActive ? colors.sageStrong : colors.ink },
+                ]}
+                numberOfLines={1}
+              >
+                {preset.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -385,6 +524,53 @@ const styles = StyleSheet.create({
   },
   seedChipText: {
     fontSize: 12.5,
+    fontWeight: '700',
+  },
+  roomDivider: {
+    height: 1,
+    marginVertical: 11,
+    opacity: 0.7,
+  },
+  roomHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    gap: 8,
+  },
+  roomTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  roomMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  presetRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  presetChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 12,
+    borderWidth: 1.2,
+  },
+  presetDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  presetLabel: {
+    fontSize: 11,
     fontWeight: '700',
   },
   harvestBtn: {

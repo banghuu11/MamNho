@@ -22,10 +22,14 @@ import {
   PotStyle,
   SEASONS,
   Season,
+  WALL_COLORS,
+  WINDOW_FRAME_STYLES,
+  WallColor,
+  WallPattern,
   WindStrength,
+  WindowFrameStyle,
 } from '../../constants/game';
 import { WeatherCondition } from '../../hooks/useRealtimeWeather';
-import { useTheme } from '../../theme/tokens';
 import { ActionFx, PlantStage } from '../../types/game';
 import { PlantIllustration } from './PlantIllustration';
 
@@ -58,15 +62,6 @@ import {
 } from './window/WindowWeatherFx';
 
 const USE_NATIVE = Platform.OS !== 'web';
-const BRICK_PALETTE = [
-  '#C8785A',
-  '#D08A68',
-  '#B96A4E',
-  '#D9966F',
-  '#C4704F',
-  '#CF8363',
-];
-
 const RAY_ANGLES = Array.from({ length: 18 }, (_, i) => i * 20);
 
 
@@ -74,6 +69,9 @@ interface WindowSceneProps {
   stage: PlantStage;
   flower: DigitalGiftItem;
   potStyle: PotStyle;
+  wallPattern: WallPattern;
+  wallColor: WallColor;
+  frameStyle: WindowFrameStyle;
   equippedDecor: {
     left: DecorItemCode | null;
     right: DecorItemCode | null;
@@ -93,6 +91,9 @@ export const WindowScene = React.memo(function WindowScene({
   stage,
   flower,
   potStyle,
+  wallPattern,
+  wallColor,
+  frameStyle,
   equippedDecor,
   happy,
   fx,
@@ -101,9 +102,13 @@ export const WindowScene = React.memo(function WindowScene({
   windStrength,
   weatherCondition,
 }: WindowSceneProps) {
-  const { colors } = useTheme();
   const slotTheme = CARE_SLOTS.find((s) => s.key === timeSlot) ?? CARE_SLOTS[0];
   const seasonTheme = SEASONS.find((s) => s.key === season) ?? SEASONS[0];
+  const wallColorTheme =
+    WALL_COLORS.find((w) => w.key === wallColor) ?? WALL_COLORS[0];
+  const frameTheme =
+    WINDOW_FRAME_STYLES.find((f) => f.key === frameStyle) ??
+    WINDOW_FRAME_STYLES[0];
   const isEvening = timeSlot === 'evening';
   const isAfternoon = timeSlot === 'afternoon';
   const isSunny = weatherCondition === 'sunny';
@@ -327,13 +332,14 @@ export const WindowScene = React.memo(function WindowScene({
   }, [awningFlap, raysSpin, shimmerAnim, windSpeedFactor]);
 
   const bricks = useMemo(() => {
+    const palette = wallColorTheme.bricks;
     const items: { key: string; x: number; y: number; fill: string }[] = [];
     for (let k = 0; k < 8; k++) {
       const off = (k % 2) * 20;
       for (let j = -1; j < 6; j++) {
         const jj = ((j % 6) + 6) % 6;
         const hash = Math.abs((Math.sin(k * 17.3 + jj * 5.7) * 43758) % 1);
-        const fill = BRICK_PALETTE[Math.floor(hash * BRICK_PALETTE.length)];
+        const fill = palette[Math.floor(hash * palette.length)];
         items.push({
           key: `${k}-${j}`,
           x: j * 40 + off,
@@ -343,7 +349,7 @@ export const WindowScene = React.memo(function WindowScene({
       }
     }
     return items;
-  }, []);
+  }, [wallColorTheme]);
 
   const raysRotate = raysSpin.interpolate({
     inputRange: [0, 1],
@@ -376,7 +382,7 @@ export const WindowScene = React.memo(function WindowScene({
   });
 
   return (
-    <View style={[styles.windowOuter, { backgroundColor: colors.wall }]}>
+    <View style={[styles.windowOuter, { backgroundColor: wallColorTheme.base }]}>
       {/* Layer 1: Exterior Sky, Rotating Sun Rays, Clouds, Hill, Wind, Leaves, Awning */}
       <View style={styles.glass}>
         {/* Sky & Hill Base */}
@@ -772,8 +778,8 @@ export const WindowScene = React.memo(function WindowScene({
           >
             <Defs>
               <LinearGradient id="awnFab" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#D6CEBB" />
-                <Stop offset="1" stopColor="#FAF6EC" />
+                <Stop offset="0" stopColor={frameTheme.awningDark} />
+                <Stop offset="1" stopColor={frameTheme.awningLight} />
               </LinearGradient>
               <LinearGradient id="awnSh" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor="#000000" stopOpacity="0.18" />
@@ -811,7 +817,7 @@ export const WindowScene = React.memo(function WindowScene({
             height="80"
             patternUnits="userSpaceOnUse"
           >
-            <Rect width="240" height="80" fill={colors.mortar} />
+            <Rect width="240" height="80" fill={wallColorTheme.mortar} />
             {bricks.map((b) => (
               <Rect
                 key={b.key}
@@ -824,32 +830,66 @@ export const WindowScene = React.memo(function WindowScene({
               />
             ))}
           </Pattern>
+          <Pattern
+            id="woodPat"
+            width="48"
+            height="80"
+            patternUnits="userSpaceOnUse"
+          >
+            <Rect width="48" height="80" fill={wallColorTheme.base} />
+            <Rect x="0" y="0" width="23" height="80" fill={wallColorTheme.bricks[0]} />
+            <Rect x="24" y="0" width="23" height="80" fill={wallColorTheme.bricks[1]} />
+            <Line x1="23.5" y1="0" x2="23.5" y2="80" stroke={wallColorTheme.accent} strokeWidth={1.3} />
+            <Line x1="47.5" y1="0" x2="47.5" y2="80" stroke={wallColorTheme.accent} strokeWidth={1.3} />
+            <Line x1="8" y1="0" x2="8" y2="80" stroke="#FFFFFF" strokeOpacity={0.14} strokeWidth={1} />
+            <Line x1="33" y1="0" x2="33" y2="80" stroke="#000000" strokeOpacity={0.05} strokeWidth={1} />
+          </Pattern>
+          <Pattern
+            id="tilePat"
+            width="44"
+            height="22"
+            patternUnits="userSpaceOnUse"
+          >
+            <Rect width="44" height="22" fill={wallColorTheme.mortar} />
+            <Rect x="1" y="1" width="20" height="9.5" rx="1" fill={wallColorTheme.bricks[0]} />
+            <Rect x="23" y="1" width="20" height="9.5" rx="1" fill={wallColorTheme.bricks[3]} />
+            <Rect x="-10" y="12" width="20" height="9.5" rx="1" fill={wallColorTheme.bricks[1]} />
+            <Rect x="12" y="12" width="20" height="9.5" rx="1" fill={wallColorTheme.bricks[2]} />
+            <Rect x="34" y="12" width="20" height="9.5" rx="1" fill={wallColorTheme.bricks[0]} />
+            <Rect x="2" y="2" width="18" height="1.5" fill="#FFFFFF" opacity={0.35} />
+            <Rect x="24" y="2" width="18" height="1.5" fill="#FFFFFF" opacity={0.35} />
+          </Pattern>
+          <LinearGradient id="plasterGrad" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={wallColorTheme.bricks[3]} />
+            <Stop offset="0.6" stopColor={wallColorTheme.base} />
+            <Stop offset="1" stopColor={wallColorTheme.accent} />
+          </LinearGradient>
           {/* Room edge vignette for natural indoor depth */}
           <RadialGradient id="wallVignette" cx="50%" cy="46%" r="65%">
             <Stop offset="0.55" stopColor="#000000" stopOpacity="0" />
-            <Stop offset="1" stopColor="#2A1B14" stopOpacity="0.24" />
+            <Stop offset="1" stopColor="#2A1B14" stopOpacity="0.22" />
           </RadialGradient>
           {/* Recessed inner jambs */}
           <LinearGradient id="jambLeft" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#D8D1C4" />
-            <Stop offset="1" stopColor="#F5F1E8" />
+            <Stop offset="0" stopColor={frameTheme.frameMid} />
+            <Stop offset="1" stopColor={frameTheme.frameLight} />
           </LinearGradient>
           <LinearGradient id="jambRight" x1="1" y1="0" x2="0" y2="0">
-            <Stop offset="0" stopColor="#CFC6B8" />
-            <Stop offset="1" stopColor="#EFEAE0" />
+            <Stop offset="0" stopColor={frameTheme.frameDark} />
+            <Stop offset="1" stopColor={frameTheme.frameLight} />
           </LinearGradient>
           <LinearGradient id="jambTop" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#B8AEA0" />
-            <Stop offset="1" stopColor="#E6DFD3" />
+            <Stop offset="0" stopColor={frameTheme.frameDark} />
+            <Stop offset="1" stopColor={frameTheme.frameMid} />
           </LinearGradient>
           {/* 3D Window Sill Top & Front */}
           <LinearGradient id="sillTopGrad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#ECE6DA" />
-            <Stop offset="1" stopColor="#FFFDF7" />
+            <Stop offset="0" stopColor={frameTheme.frameMid} />
+            <Stop offset="1" stopColor={frameTheme.sillTop} />
           </LinearGradient>
           <LinearGradient id="sillFrontGrad" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#F7F3EA" />
-            <Stop offset="1" stopColor="#DDD5C7" />
+            <Stop offset="0" stopColor={frameTheme.frameLight} />
+            <Stop offset="1" stopColor={frameTheme.sillFront} />
           </LinearGradient>
           <LinearGradient id="sillUnderShadow" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#1E130D" stopOpacity="0.34" />
@@ -857,10 +897,18 @@ export const WindowScene = React.memo(function WindowScene({
           </LinearGradient>
         </Defs>
 
-        {/* Brick wall with recessed window opening */}
+        {/* Custom Wall (Brick / Plaster / Wood / Tile) with recessed window opening */}
         <G opacity={isDark ? 0.74 : 1}>
           <Path
-            fill="url(#brickPat)"
+            fill={
+              wallPattern === 'brick'
+                ? 'url(#brickPat)'
+                : wallPattern === 'wood'
+                ? 'url(#woodPat)'
+                : wallPattern === 'tile'
+                ? 'url(#tilePat)'
+                : 'url(#plasterGrad)'
+            }
             fillRule="evenodd"
             d="M0 0 H360 V350 H0 Z M44 34 H316 V266 H44 Z"
           />
@@ -889,14 +937,14 @@ export const WindowScene = React.memo(function WindowScene({
           stroke="rgba(45, 36, 28, 0.22)"
           strokeWidth={2}
         />
-        {/* Outer stone trim around opening */}
+        {/* Outer stone/wood trim around opening */}
         <Rect
           x="43"
           y="33"
           width="274"
           height="233"
           fill="none"
-          stroke="#F5F2EA"
+          stroke={frameTheme.frameLight}
           strokeWidth={4}
         />
         <Rect
@@ -1031,7 +1079,70 @@ export const WindowScene = React.memo(function WindowScene({
           </G>
         )}
 
-        {/* Sill Decor — Right Slot (Đèn bàn mini / Khung ảnh mini / Quả cầu tuyết) */}
+        {equippedDecor.left === 'stacked_books' && (
+          <G>
+            <Ellipse cx="90" cy="264" rx="22" ry="3.2" fill="rgba(38, 26, 18, 0.2)" />
+            {/* Bottom sage book */}
+            <Rect x="70" y="254" width="40" height="9" rx="2" fill="#6E9E82" stroke="#476B56" strokeWidth={1.2} />
+            <Rect x="74" y="256" width="32" height="5" rx="1" fill="#F6F2E9" />
+            {/* Middle cream book */}
+            <Rect x="73" y="246" width="35" height="8" rx="2" fill="#E3B985" stroke="#9C7444" strokeWidth={1.2} />
+            <Rect x="77" y="248" width="27" height="4" rx="1" fill="#FFFDF8" />
+            {/* Top slate-blue book */}
+            <Rect x="76" y="239" width="29" height="7" rx="2" fill="#7D9EB5" stroke="#4D6C82" strokeWidth={1.2} />
+            <Rect x="84" y="241" width="12" height="2" rx="1" fill="#F2E2B8" />
+          </G>
+        )}
+
+        {equippedDecor.left === 'succulent_mini' && (
+          <G>
+            <Ellipse cx="88" cy="264" rx="14" ry="2.8" fill="rgba(38, 26, 18, 0.2)" />
+            {/* Mini ceramic pot */}
+            <Path d="M77 250 H99 L96 263 H80 Z" fill="#F5F1E8" stroke="#A69D8E" strokeWidth={1.3} />
+            <Rect x="76" y="248" width="24" height="3.5" rx="1.5" fill="#FFFFFF" stroke="#A69D8E" strokeWidth={1.1} />
+            {/* Rosette succulent leaves */}
+            <Ellipse cx="88" cy="244" rx="10" ry="5" fill="#6FB37E" stroke="#457D53" strokeWidth={1.1} />
+            <Ellipse cx="81" cy="242" rx="5.5" ry="4" fill="#82C490" stroke="#457D53" strokeWidth={1.1} />
+            <Ellipse cx="95" cy="242" rx="5.5" ry="4" fill="#82C490" stroke="#457D53" strokeWidth={1.1} />
+            <Circle cx="88" cy="240" r="4.5" fill="#9ED8A8" stroke="#457D53" strokeWidth={1.1} />
+          </G>
+        )}
+
+        {equippedDecor.left === 'vintage_radio' && (
+          <G>
+            <Ellipse cx="90" cy="264" rx="21" ry="3.2" fill="rgba(38, 26, 18, 0.22)" />
+            {/* Antenna */}
+            <Line x1="104" y1="240" x2="112" y2="225" stroke="#7A7D80" strokeWidth={1.4} strokeLinecap="round" />
+            <Circle cx="112" cy="225" r="1.8" fill="#B5B8BA" />
+            {/* Wooden body */}
+            <Rect x="71" y="239" width="38" height="24" rx="5" fill="#B57E56" stroke="#6E472B" strokeWidth={1.4} />
+            {/* Speaker grille */}
+            <Rect x="75" y="243" width="18" height="16" rx="2.5" fill="#E8DCC8" stroke="#8C6B4E" strokeWidth={1} />
+            <Line x1="78" y1="247" x2="90" y2="247" stroke="#A8947A" strokeWidth={1.2} />
+            <Line x1="78" y1="251" x2="90" y2="251" stroke="#A8947A" strokeWidth={1.2} />
+            <Line x1="78" y1="255" x2="90" y2="255" stroke="#A8947A" strokeWidth={1.2} />
+            {/* Dial & tuning window */}
+            <Rect x="96" y="243" width="9" height="6" rx="1.5" fill="#F8E7B4" stroke="#7A5B3A" strokeWidth={1} />
+            <Circle cx="100.5" cy="255" r="3.6" fill="#E8DCC8" stroke="#6E472B" strokeWidth={1.1} />
+          </G>
+        )}
+
+        {/* Sill Decor — Right Slot (Đèn bàn / Nến thơm / Khung ảnh / Quả cầu tuyết) */}
+        {equippedDecor.right === 'candle_jar' && (
+          <G>
+            <Ellipse cx="272" cy="264" rx="14" ry="2.8" fill="rgba(38, 26, 18, 0.2)" />
+            {/* Warm glow halo */}
+            <Circle cx="272" cy="237" r={isEvening ? 24 : 12} fill="#FFE28A" opacity={isEvening ? 0.34 : 0.16} />
+            {/* Flame */}
+            <Path d="M272 232 C275 236 275 240 272 241 C269 240 269 236 272 232 Z" fill="#FFB84D" />
+            <Path d="M272 235 C273.5 237.5 273.5 239.5 272 240 C270.5 239.5 270.5 237.5 272 235 Z" fill="#FFF7CC" />
+            {/* Amber glass jar */}
+            <Rect x="262" y="242" width="20" height="21" rx="4" fill="#F6E6CE" stroke="#B88E62" strokeWidth={1.4} />
+            <Rect x="265" y="249" width="14" height="8" rx="1.5" fill="#FFFDF8" opacity={0.9} />
+            <Line x1="268" y1="253" x2="276" y2="253" stroke="#C4A684" strokeWidth={1.2} />
+          </G>
+        )}
+
         {equippedDecor.right === 'mini_lamp' && (
           <G>
             <Ellipse cx="272" cy="264" rx="16" ry="3" fill="rgba(38, 26, 18, 0.2)" />
@@ -1092,7 +1203,62 @@ export const WindowScene = React.memo(function WindowScene({
           </G>
         )}
 
-        {/* Hanging Top Decor (Chuông gió thủy tinh) */}
+        {/* Hanging Top Decor (Đèn đom đóm / Chuông gió / Dây thường xuân) */}
+        {equippedDecor.top === 'fairy_lights' && (
+          <G>
+            <Path
+              d="M54 46 Q118 68 180 50 Q242 68 306 46"
+              stroke="#6E665C"
+              strokeWidth={1.2}
+              fill="none"
+            />
+            {[
+              { x: 76, y: 55 },
+              { x: 108, y: 60 },
+              { x: 142, y: 58 },
+              { x: 180, y: 50 },
+              { x: 218, y: 58 },
+              { x: 252, y: 60 },
+              { x: 284, y: 55 },
+            ].map((b, i) => (
+              <G key={i}>
+                <Circle
+                  cx={b.x}
+                  cy={b.y}
+                  r={isEvening ? 9 : 5.5}
+                  fill="#FFE38A"
+                  opacity={isEvening ? 0.36 : 0.22}
+                />
+                <Circle
+                  cx={b.x}
+                  cy={b.y}
+                  r={2.8}
+                  fill="#FFF4C2"
+                  stroke="#E8B94A"
+                  strokeWidth={0.9}
+                />
+              </G>
+            ))}
+          </G>
+        )}
+
+        {equippedDecor.top === 'hanging_ivy' && (
+          <G>
+            {/* Left trailing botanical vine */}
+            <Path d="M64 42 Q68 68 62 96" stroke="#4D8B55" strokeWidth={1.6} fill="none" />
+            <Ellipse cx="58" cy="54" rx="5.5" ry="3.2" fill="#6BB373" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="70" cy="64" rx="5.5" ry="3.2" fill="#7CC482" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="59" cy="76" rx="5" ry="3" fill="#6BB373" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="68" cy="87" rx="4.5" ry="2.8" fill="#8CD290" stroke="#3F7847" strokeWidth={0.9} />
+            {/* Right trailing botanical vine */}
+            <Path d="M294 42 Q288 70 296 102" stroke="#4D8B55" strokeWidth={1.6} fill="none" />
+            <Ellipse cx="288" cy="54" rx="5.5" ry="3.2" fill="#7CC482" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="298" cy="66" rx="5.5" ry="3.2" fill="#6BB373" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="287" cy="79" rx="5" ry="3" fill="#8CD290" stroke="#3F7847" strokeWidth={0.9} />
+            <Ellipse cx="299" cy="91" rx="4.5" ry="2.8" fill="#6BB373" stroke="#3F7847" strokeWidth={0.9} />
+          </G>
+        )}
+
         {equippedDecor.top === 'wind_chime' && (
           <G>
             <Line x1="276" y1="42" x2="276" y2="56" stroke="#8C99A0" strokeWidth={1.4} />
