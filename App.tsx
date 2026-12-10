@@ -41,9 +41,17 @@ import { ExchangeScreen } from './src/screens/ExchangeScreen';
 import { GardenScreen } from './src/screens/GardenScreen';
 import { JournalScreen } from './src/screens/JournalScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
-import { useTheme } from './src/theme/tokens';
+import { ThemeProvider, useTheme } from './src/theme/tokens';
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
   const { colors, isDark } = useTheme();
   const auth = useAuthStore();
   const catalog = useCatalogStore();
@@ -118,36 +126,40 @@ export default function App() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
 
       <View style={styles.appFrame}>
-        {/* Floating Sound & Settings Buttons */}
-        <Pressable
-          accessibilityLabel={sound.soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
-          onPress={sound.toggleSound}
-          style={({ pressed }) => [
-            styles.soundBtn,
-            {
-              backgroundColor: 'rgba(255, 255, 255, 0.92)',
-              opacity: pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <AppIcon name={sound.soundOn ? 'sound_on' : 'sound_off'} size={21} />
-        </Pressable>
-
-        {canOpenSettings && (
+        {/* Slim Top Action Bar (aligned cleanly above the window, never overlapping) */}
+        <View style={styles.topBar}>
           <Pressable
-            accessibilityLabel="Bảng điều khiển & tài khoản"
-            onPress={() => actions.setDemoModal(true)}
+            accessibilityLabel={sound.soundOn ? 'Tắt âm thanh' : 'Bật âm thanh'}
+            onPress={sound.toggleSound}
             style={({ pressed }) => [
-              styles.gearBtn,
+              styles.topActionBtn,
               {
-                backgroundColor: 'rgba(255, 255, 255, 0.92)',
-                opacity: pressed ? 0.8 : 1,
+                backgroundColor: colors.surface,
+                borderColor: colors.line,
+                opacity: pressed ? 0.78 : 1,
               },
             ]}
           >
-            <AppIcon name="settings" size={21} />
+            <AppIcon name={sound.soundOn ? 'sound_on' : 'sound_off'} size={19} />
           </Pressable>
-        )}
+
+          {canOpenSettings && (
+            <Pressable
+              accessibilityLabel="Bảng điều khiển & tài khoản"
+              onPress={() => actions.setDemoModal(true)}
+              style={({ pressed }) => [
+                styles.topActionBtn,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.line,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <AppIcon name="settings" size={19} />
+            </Pressable>
+          )}
+        </View>
 
         {/* Active Screen */}
         <ScrollView
@@ -158,6 +170,7 @@ export default function App() {
           {state.tab === 'garden' && (
             <GardenScreen
               completedSlotsCount={state.completedSlotsCount}
+              growthPercent={state.growthPercent}
               currentSlot={state.currentSlot}
               slotClaimed={state.currentSlotClaimed}
               waterDone={state.currentSlotWaterDone}
@@ -175,21 +188,17 @@ export default function App() {
               temperature={liveWeather.temperature}
               weatherLabel={activeWeatherLabel}
               stage={state.stage}
+              hasPlantedSeed={state.hasPlantedSeed}
               happy={state.happy}
               fx={state.fx}
               ready={state.ready}
               totalSeedsInBag={state.totalSeedsInBag}
               onCare={actions.care}
+              onPlantSeed={actions.plantFirstAvailableSeed}
               onHarvest={actions.openHarvestModal}
               onOpenSeedBag={() => actions.setTab('collection')}
               onOpenJournal={() => actions.setTab('journal')}
               onOpenDecor={() => actions.setDecorModal(true)}
-              onApplyRoomPreset={(preset) => {
-                actions.setWallPattern(preset.wallPattern);
-                actions.setWallColor(preset.wallColor);
-                actions.setFrameStyle(preset.frameStyle);
-                actions.setPotStyle(preset.potStyle);
-              }}
             />
           )}
 
@@ -403,48 +412,29 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     position: 'relative',
   },
-  soundBtn: {
-    position: 'absolute',
-    top: Platform.OS === 'web' ? 50 : Platform.OS === 'android' ? 46 : 22,
-    right: 78,
-    zIndex: 10,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#E2EAE5',
-    shadowColor: '#2C3E35',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    elevation: 4,
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingTop: Platform.OS === 'web' ? 14 : Platform.OS === 'android' ? 14 : 6,
+    paddingBottom: 6,
   },
-  gearBtn: {
-    position: 'absolute',
-    top: Platform.OS === 'web' ? 50 : Platform.OS === 'android' ? 46 : 22,
-    right: 30,
-    zIndex: 10,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  topActionBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#E2EAE5',
-    shadowColor: '#2C3E35',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    elevation: 4,
+    borderWidth: 1.3,
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'web' ? 36 : Platform.OS === 'android' ? 32 : 8,
+    paddingTop: 2,
     paddingBottom: 96,
   },
   noticeWrap: {

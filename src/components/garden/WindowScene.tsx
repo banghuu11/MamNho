@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, {
   Circle,
+  ClipPath,
   Defs,
   Ellipse,
   G,
@@ -67,6 +68,7 @@ const RAY_ANGLES = Array.from({ length: 18 }, (_, i) => i * 20);
 
 interface WindowSceneProps {
   stage: PlantStage;
+  hasPlantedSeed: boolean;
   flower: DigitalGiftItem;
   potStyle: PotStyle;
   wallPattern: WallPattern;
@@ -89,6 +91,7 @@ interface WindowSceneProps {
 
 export const WindowScene = React.memo(function WindowScene({
   stage,
+  hasPlantedSeed,
   flower,
   potStyle,
   wallPattern,
@@ -1297,6 +1300,7 @@ export const WindowScene = React.memo(function WindowScene({
         >
           <PlantIllustration
             stage={stage}
+            hasSeed={hasPlantedSeed}
             flower={flower}
             potStyle={potStyle}
             happy={happy || petHappy}
@@ -1306,8 +1310,8 @@ export const WindowScene = React.memo(function WindowScene({
         </Pressable>
       </View>
 
-      {/* Layer 4: Soft Gradient Shimmering Sun Shafts + Dust Motes */}
-      {!isOvercast && (
+      {/* Layer 4: Soft Gradient Shimmering Sun Shafts (clipped strictly inside the window below the awning) */}
+      {!isOvercast && !isEvening && (
         <Animated.View
           pointerEvents="none"
           style={[styles.shaftLayer, { opacity: shaftOpacity }]}
@@ -1319,15 +1323,19 @@ export const WindowScene = React.memo(function WindowScene({
             preserveAspectRatio="none"
           >
             <Defs>
-              <LinearGradient id="shaftGrad" x1="0" y1="0" x2="0.4" y2="1">
-                <Stop offset="0" stopColor="#FFF8D2" stopOpacity="0.42" />
-                <Stop offset="0.65" stopColor="#FFF8D2" stopOpacity="0.14" />
+              <ClipPath id="windowSunClip">
+                <Rect x="54" y="94" width="252" height="174" />
+              </ClipPath>
+              <LinearGradient id="shaftGrad" x1="0" y1="0" x2="0.45" y2="1">
+                <Stop offset="0" stopColor="#FFF8D2" stopOpacity="0.34" />
+                <Stop offset="0.6" stopColor="#FFF8D2" stopOpacity="0.12" />
                 <Stop offset="1" stopColor="#FFF8D2" stopOpacity="0" />
               </LinearGradient>
             </Defs>
-            <Polygon points="20,-10 74,-10 218,320 156,320" fill="url(#shaftGrad)" />
-            <Polygon points="104,-10 138,-10 278,310 240,310" fill="url(#shaftGrad)" />
-            <Polygon points="172,-10 232,-10 360,275 305,275" fill="url(#shaftGrad)" />
+            <G clipPath="url(#windowSunClip)">
+              <Polygon points="56,94 114,94 214,268 148,268" fill="url(#shaftGrad)" />
+              <Polygon points="128,94 164,94 268,268 228,268" fill="url(#shaftGrad)" />
+            </G>
           </Svg>
         </Animated.View>
       )}

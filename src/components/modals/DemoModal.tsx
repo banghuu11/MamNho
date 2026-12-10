@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CARE_SLOTS, CareSlot, SEASONS, Season } from '../../constants/game';
 import { WeatherCondition } from '../../hooks/useRealtimeWeather';
 import { MUSIC_STYLE_LABELS, MusicStyle } from '../../services/soundEngine';
-import { radii, useTheme } from '../../theme/tokens';
+import { THEME_PRESETS, radii, useTheme } from '../../theme/tokens';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ModalSheet } from '../ui/ModalSheet';
@@ -84,7 +84,7 @@ export function DemoModal({
   onLogout,
   onClose,
 }: DemoModalProps) {
-  const { colors } = useTheme();
+  const { colors, presetKey, setPresetKey } = useTheme();
 
   return (
     <ModalSheet visible={visible} onRequestClose={onClose}>
@@ -222,19 +222,58 @@ export function DemoModal({
         })}
       </View>
 
+      {/* Select App Color Theme */}
+      <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+        Tông màu giao diện
+      </Text>
+      <View style={styles.weatherGrid}>
+        {THEME_PRESETS.map((preset) => {
+          const active = presetKey === preset.key;
+          return (
+            <Pressable
+              key={preset.key}
+              onPress={() => setPresetKey(preset.key)}
+              style={[
+                styles.weatherBtn,
+                styles.themeBtn,
+                {
+                  backgroundColor: active ? colors.rose : colors.surface,
+                  borderColor: active ? colors.roseStrong : colors.line,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.themeDot,
+                  { backgroundColor: preset.swatch },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.weatherBtnText,
+                  { color: active ? colors.buttonInk : colors.ink },
+                ]}
+              >
+                {preset.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Select Background Music Style */}
       <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-        Kiểu nhạc nền
+        Kiểu nhạc nền (6 giai điệu)
       </Text>
-      <View style={styles.slotRow}>
-        {(['lofi_guitar', 'music_box', 'ambient_pad'] as MusicStyle[]).map((style) => {
+      <View style={styles.weatherGrid}>
+        {(Object.keys(MUSIC_STYLE_LABELS) as MusicStyle[]).map((style) => {
           const active = musicStyle === style;
           return (
             <Pressable
               key={style}
               onPress={() => onSelectMusicStyle(style)}
               style={[
-                styles.slotBtn,
+                styles.weatherBtn,
                 {
                   backgroundColor: active ? colors.rose : colors.surface,
                   borderColor: active ? colors.roseStrong : colors.line,
@@ -243,7 +282,7 @@ export function DemoModal({
             >
               <Text
                 style={[
-                  styles.slotBtnText,
+                  styles.weatherBtnText,
                   { color: active ? colors.buttonInk : colors.ink },
                 ]}
               >
@@ -335,5 +374,16 @@ const styles = StyleSheet.create({
   weatherBtnText: {
     fontSize: 12.5,
     fontWeight: '700',
+  },
+  themeBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+  },
+  themeDot: {
+    width: 11,
+    height: 11,
+    borderRadius: 6,
   },
 });

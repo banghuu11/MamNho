@@ -1,3 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+
 export interface ThemeColors {
   bg: string;
   surface: string;
@@ -25,24 +28,26 @@ export interface ThemeColors {
   error: string;
 }
 
-export const lightColors: ThemeColors = {
+export type ThemePresetKey =
+  | 'latte'
+  | 'terracotta'
+  | 'monochrome'
+  | 'sky'
+  | 'lavender';
+
+export interface ThemePresetInfo {
+  key: ThemePresetKey;
+  label: string;
+  swatch: string;
+  colors: ThemeColors;
+}
+
+const BASE_SCENE = {
   bg: '#FFFFFF',
-  surface: '#F4F7F5',
-  ink: '#1F2E28',
-  muted: '#60706A',
-  line: '#DDE6E1',
-  rose: '#D2ECD9',
-  roseStrong: '#48A371',
-  lilac: '#DCEFFB',
-  sage: '#D4ECDD',
-  sageStrong: '#2F7D57',
-  peach: '#F7E7C8',
-  buttonInk: '#1F2E28',
   skyTop: '#BDE3FA',
   skyBottom: '#F7FCFF',
   hill: '#BCE4C2',
   frame: '#FFFFFF',
-  wall: '#F3F5F4',
   stone: '#F5F2EA',
   mortar: '#EADFCE',
   pot: '#D99E76',
@@ -52,32 +57,110 @@ export const lightColors: ThemeColors = {
   error: '#C94A5A',
 };
 
-export const darkColors: ThemeColors = {
-  bg: '#10221E',
-  surface: '#1A302B',
-  ink: '#E8F3F0',
-  muted: '#9FB6B0',
-  line: '#2E4741',
-  rose: '#BA6D83',
-  roseStrong: '#E28FA6',
-  lilac: '#8EBEE2',
-  sage: '#73B390',
-  sageStrong: '#9EDDD0',
-  peach: '#E0C28B',
-  buttonInk: '#1F3340',
-  skyTop: '#1D3552',
-  skyBottom: '#4A6D8E',
-  hill: '#2F5A45',
-  frame: '#C4CCD4',
-  wall: '#263834',
-  stone: '#9A968E',
-  mortar: '#8C8175',
-  pot: '#D9A27A',
-  potRim: '#C98A63',
-  stem: '#68AC55',
-  leaf: '#7EC866',
-  error: '#F08CA7',
-};
+export const THEME_PRESETS: ThemePresetInfo[] = [
+  {
+    key: 'latte',
+    label: 'Nâu Latte',
+    swatch: '#8C6A4A',
+    colors: {
+      ...BASE_SCENE,
+      surface: '#F9F6F1',
+      ink: '#2C241E',
+      muted: '#7A6E63',
+      line: '#EAE2D6',
+      rose: '#F3EAE0',
+      roseStrong: '#8C6A4A',
+      lilac: '#EAF3FA',
+      sage: '#F3EAE0',
+      sageStrong: '#6B4E35',
+      peach: '#FBF0DC',
+      buttonInk: '#2C241E',
+      wall: '#F6F2EC',
+    },
+  },
+  {
+    key: 'terracotta',
+    label: 'Đất nung',
+    swatch: '#C97A54',
+    colors: {
+      ...BASE_SCENE,
+      surface: '#FAF6F3',
+      ink: '#2E231D',
+      muted: '#7D6A60',
+      line: '#EDE2DA',
+      rose: '#F8EAE2',
+      roseStrong: '#C97A54',
+      lilac: '#EBF3FA',
+      sage: '#F8EAE2',
+      sageStrong: '#9E5636',
+      peach: '#FCF0DC',
+      buttonInk: '#2E231D',
+      wall: '#F7F1EC',
+    },
+  },
+  {
+    key: 'monochrome',
+    label: 'Đen tối giản',
+    swatch: '#26292E',
+    colors: {
+      ...BASE_SCENE,
+      surface: '#F6F7F8',
+      ink: '#181A1D',
+      muted: '#686D75',
+      line: '#E5E7EB',
+      rose: '#ECEEF1',
+      roseStrong: '#26292E',
+      lilac: '#EAF2FA',
+      sage: '#ECEEF1',
+      sageStrong: '#181A1D',
+      peach: '#F9EFE0',
+      buttonInk: '#181A1D',
+      wall: '#F4F5F6',
+    },
+  },
+  {
+    key: 'sky',
+    label: 'Xanh biển',
+    swatch: '#4B84B5',
+    colors: {
+      ...BASE_SCENE,
+      surface: '#F5F8FB',
+      ink: '#1E2C3A',
+      muted: '#5F7182',
+      line: '#DFEAEF',
+      rose: '#E8F2FA',
+      roseStrong: '#4B84B5',
+      lilac: '#E3F0FC',
+      sage: '#E8F2FA',
+      sageStrong: '#2F628F',
+      peach: '#FBF1DF',
+      buttonInk: '#1E2C3A',
+      wall: '#F2F6FA',
+    },
+  },
+  {
+    key: 'lavender',
+    label: 'Oải hương',
+    swatch: '#7B6BA8',
+    colors: {
+      ...BASE_SCENE,
+      surface: '#F8F6FB',
+      ink: '#262233',
+      muted: '#6E6880',
+      line: '#E8E3F0',
+      rose: '#EFEBF8',
+      roseStrong: '#7B6BA8',
+      lilac: '#EBF3FC',
+      sage: '#EFEBF8',
+      sageStrong: '#5B4B8A',
+      peach: '#FBF1DF',
+      buttonInk: '#262233',
+      wall: '#F5F3F9',
+    },
+  },
+];
+
+export const lightColors: ThemeColors = THEME_PRESETS[0].colors;
 
 export const spacing = {
   xs: 4,
@@ -96,9 +179,57 @@ export const radii = {
   pill: 999,
 } as const;
 
-export function useTheme(): { colors: ThemeColors; isDark: boolean } {
-  return {
-    colors: lightColors,
-    isDark: false,
-  };
+const THEME_STORAGE_KEY = 'mamnho:theme_preset:v1';
+
+interface ThemeContextValue {
+  colors: ThemeColors;
+  isDark: boolean;
+  presetKey: ThemePresetKey;
+  setPresetKey: (key: ThemePresetKey) => void;
+}
+
+const ThemeContext = createContext<ThemeContextValue>({
+  colors: lightColors,
+  isDark: false,
+  presetKey: 'latte',
+  setPresetKey: () => {},
+});
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [presetKey, setPresetKeyState] = useState<ThemePresetKey>('latte');
+
+  useEffect(() => {
+    AsyncStorage.getItem(THEME_STORAGE_KEY)
+      .then((saved) => {
+        if (saved && THEME_PRESETS.some((p) => p.key === saved)) {
+          setPresetKeyState(saved as ThemePresetKey);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const setPresetKey = useCallback((key: ThemePresetKey) => {
+    setPresetKeyState(key);
+    AsyncStorage.setItem(THEME_STORAGE_KEY, key).catch(() => {});
+  }, []);
+
+  const activePreset =
+    THEME_PRESETS.find((p) => p.key === presetKey) ?? THEME_PRESETS[0];
+
+  return React.createElement(
+    ThemeContext.Provider,
+    {
+      value: {
+        colors: activePreset.colors,
+        isDark: false,
+        presetKey,
+        setPresetKey,
+      },
+    },
+    children
+  );
+}
+
+export function useTheme(): ThemeContextValue {
+  return useContext(ThemeContext);
 }

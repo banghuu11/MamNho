@@ -35,7 +35,7 @@ export function ProgressBar({
           {
             width: `${clamped * 100}%`,
             borderRadius: height / 2,
-            backgroundColor: fillColor ?? colors.rose,
+            backgroundColor: fillColor ?? colors.roseStrong,
           },
         ]}
       />

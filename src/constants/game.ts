@@ -767,6 +767,16 @@ export function getCurrentCareSlot(date: Date = new Date()): CareSlot {
   return 'evening';
 }
 
+export const GROWTH_DURATION_MS = 8 * 60 * 60 * 1000; // 8 giờ thời gian thực (vd: gieo 9-10h sáng -> 17-18h chiều nở)
+
+export function getStageFromGrowthPercent(percent: number): PlantStage {
+  if (percent >= 100) return 4;
+  if (percent >= 75) return 3;
+  if (percent >= 45) return 2;
+  if (percent >= 20) return 1;
+  return 0;
+}
+
 export function getStageFromSlotCount(completedSlots: number): PlantStage {
   if (completedSlots >= 3) return 4;
   if (completedSlots === 2) return 3;

@@ -9,6 +9,7 @@ import {
   DIGITAL_COLLECTION,
   DecorItemCode,
   DigitalGiftItem,
+  GROWTH_DURATION_MS,
   JOURNAL_MISS_MESSAGES,
   JOURNAL_OK_MESSAGES,
   PotStyle,
@@ -19,7 +20,7 @@ import {
   WindowFrameStyle,
   getCurrentCareSlot,
   getCurrentSeason,
-  getStageFromSlotCount,
+  getStageFromGrowthPercent,
   pickRandom,
 } from '../constants/game';
 import { ActionFx, CareLog, CareType, GiftClaim, GiftResult } from '../types/game';
@@ -118,6 +119,9 @@ const STARTER_FLOWER_CODE = 'daisy'; // 1 hạt giống khởi đầu: Cúc họ
 
 interface PersistedGameState {
   day: number;
+  hasPlantedSeed: boolean;
+  plantedAt: number | null;
+  careBoostPct: number;
   slotActions: Record<CareSlot, SlotActionState>;
   slotClaimed: Record<CareSlot, boolean>;
   waterToday: number;
@@ -165,10 +169,16 @@ export function useGameStore(
   const [waterToday, setWaterToday] = useState(0);
   const [fertilizerToday, setFertilizerToday] = useState(0);
 
-  // Hạt giống đang trồng trong chậu (đầu game tặng sẵn 1 hạt khởi đầu)
+  // Chậu khởi đầu trống, tặng sẵn 1 hạt giống trong túi để người dùng tự tay bấm Gieo hạt
+  const [hasPlantedSeed, setHasPlantedSeed] = useState<boolean>(false);
+  const [plantedAt, setPlantedAt] = useState<number | null>(null);
+  const [careBoostPct, setCareBoostPct] = useState<number>(0);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [currentPlantCode, setCurrentPlantCode] = useState<string>(STARTER_FLOWER_CODE);
-  // Túi hạt giống đã nhận được từ thu hoạch (mỗi loại đếm số lượng)
-  const [seedBag, setSeedBag] = useState<Record<string, number>>({});
+  // Túi hạt giống (khởi đầu có sẵn 1 hạt giống miễn phí)
+  const [seedBag, setSeedBag] = useState<Record<string, number>>({
+    [STARTER_FLOWER_CODE]: 1,
+  });
   const [lastWonSeedCode, setLastWonSeedCode] = useState<string | null>(null);
 
   const [harvestedTotal, setHarvestedTotal] = useState(0);
@@ -209,9 +219,13 @@ export function useGameStore(
   const fxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Dọn timer khi unmount
+  // Dọn timer khi unmount & cập nhật đồng hồ thời gian thực mỗi 15 giây (offline vẫn tự tính qua plantedAt)
   useEffect(() => {
+    const tick = setInterval(() => {
+      setNowMs(Date.now());
+    }, 15000);
     return () => {
+      clearInterval(tick);
       if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
@@ -229,6 +243,11 @@ export function useGameStore(
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedGameState>;
           if (typeof parsed.day === 'number') setDay(parsed.day);
+          if (typeof parsed.hasPlantedSeed === 'boolean') setHasPlantedSeed(parsed.hasPlantedSeed);
+          if (typeof parsed.plantedAt === 'number' || parsed.plantedAt === null) {
+            setPlantedAt(parsed.plantedAt ?? null);
+          }
+          if (typeof parsed.careBoostPct === 'number') setCareBoostPct(parsed.careBoostPct);
           if (parsed.slotActions) setSlotActions(parsed.slotActions);
           if (parsed.slotClaimed) setSlotClaimed(parsed.slotClaimed);
           if (typeof parsed.waterToday === 'number') setWaterToday(parsed.waterToday);
@@ -273,6 +292,9 @@ export function useGameStore(
     const timer = setTimeout(() => {
       const payload: PersistedGameState = {
         day,
+        hasPlantedSeed,
+        plantedAt,
+        careBoostPct,
         slotActions,
         slotClaimed,
         waterToday,
@@ -302,6 +324,9 @@ export function useGameStore(
   }, [
     storageKey,
     day,
+    hasPlantedSeed,
+    plantedAt,
+    careBoostPct,
     slotActions,
     slotClaimed,
     waterToday,
@@ -342,9 +367,19 @@ export function useGameStore(
   const currentSlotFertilizerDone = slotActions[currentSlot].fertilizer;
   const hasJournalNotification = !currentSlotClaimed;
 
+  // Tiến độ lớn = Thời gian thực trôi qua (tối đa 60% trong 8 tiếng, tính cả lúc offline) + Chăm sóc (mỗi lượt +10%, tối đa 40%)
+  const elapsedMs =
+    hasPlantedSeed && plantedAt !== null ? Math.max(0, nowMs - plantedAt) : 0;
+  const timeProgressPct = hasPlantedSeed
+    ? Math.min(60, (elapsedMs / GROWTH_DURATION_MS) * 60)
+    : 0;
+  const growthPercent = hasPlantedSeed
+    ? Math.min(100, Math.round(timeProgressPct + Math.min(40, careBoostPct)))
+    : 0;
+
   const usedToday = completedSlotsCount;
-  const ready = completedSlotsCount >= 3;
-  const stage = getStageFromSlotCount(completedSlotsCount);
+  const ready = hasPlantedSeed && growthPercent >= 100;
+  const stage = hasPlantedSeed ? getStageFromGrowthPercent(growthPercent) : 0;
 
   const currentPlant =
     flowerCatalog.find((f) => f.code === currentPlantCode) ??
@@ -376,6 +411,13 @@ export function useGameStore(
     [flowerCatalog]
   );
 
+  // Tự động mở khóa vào Bộ sưu tập khi cây đạt 100% (kể cả vừa lớn xong lúc offline)
+  useEffect(() => {
+    if (ready && currentPlantCode) {
+      unlockCurrentPlantIfNeeded(currentPlantCode);
+    }
+  }, [ready, currentPlantCode, unlockCurrentPlantIfNeeded]);
+
   const claimCurrentSlot = useCallback(() => {
     if (slotClaimed[currentSlot]) return;
     triggerHaptic();
@@ -386,6 +428,10 @@ export function useGameStore(
 
   const care = useCallback(
     (type: CareType) => {
+      if (!hasPlantedSeed) {
+        showToast('Chậu đang trống! Hãy bấm Gieo hạt vào chậu trước nhé.');
+        return;
+      }
       if (!slotClaimed[currentSlot]) {
         const slotLabel =
           CARE_SLOTS.find((s) => s.key === currentSlot)?.label ?? '';
@@ -420,6 +466,9 @@ export function useGameStore(
         (nextSlotActions.evening.water || nextSlotActions.evening.fertilizer ? 1 : 0);
 
       setSlotActions(nextSlotActions);
+      const nextBoost = Math.min(40, careBoostPct + 10);
+      setCareBoostPct(nextBoost);
+      setNowMs(Date.now());
       if (type === 'water') setWaterToday((w) => w + 1);
       else setFertilizerToday((f) => f + 1);
 
@@ -433,14 +482,15 @@ export function useGameStore(
       setFx(type);
       setHappy(true);
 
-      if (nextCount >= 3 && !ready) {
+      const projectedPct = Math.min(100, Math.round(timeProgressPct + nextBoost));
+      if (projectedPct >= 100 && !ready) {
         unlockCurrentPlantIfNeeded(currentPlantCode);
-        showToast('Hoa đã nở! Vào Bộ sưu tập để xem loài hoa mới mở khóa.');
+        showToast('Hoa đã nở 100%! Vào Bộ sưu tập để xem loài hoa mới mở khóa.');
       } else {
         showToast(
           type === 'water'
-            ? `Đã tưới nước cữ ${slotLabel}`
-            : `Đã bón phân cữ ${slotLabel}`
+            ? `Đã tưới nước cữ ${slotLabel} (+10% tiến độ)`
+            : `Đã bón phân cữ ${slotLabel} (+10% tiến độ)`
         );
       }
 
@@ -451,13 +501,16 @@ export function useGameStore(
       }, 2000);
     },
     [
+      careBoostPct,
       countedToday,
       currentPlantCode,
       currentSlot,
+      hasPlantedSeed,
       ready,
       showToast,
       slotActions,
       slotClaimed,
+      timeProgressPct,
       unlockCurrentPlantIfNeeded,
     ]
   );
@@ -492,6 +545,11 @@ export function useGameStore(
   );
 
   const completeAllSlotsToday = useCallback(() => {
+    const now = Date.now();
+    setHasPlantedSeed(true);
+    setPlantedAt(now - GROWTH_DURATION_MS);
+    setCareBoostPct(40);
+    setNowMs(now);
     setSlotClaimed({ noon: true, afternoon: true, evening: true });
     setSlotActions({
       noon: { water: true, fertilizer: true },
@@ -532,6 +590,11 @@ export function useGameStore(
       setCareDays((c) => c + count);
       setStreakDays((s) => s + count);
       setHarvestedTotal((h) => h + count);
+      const now = Date.now();
+      setHasPlantedSeed(true);
+      setPlantedAt(now - GROWTH_DURATION_MS);
+      setCareBoostPct(40);
+      setNowMs(now);
       setSlotClaimed({ noon: true, afternoon: true, evening: true });
       setSlotActions({
         noon: { water: true, fertilizer: true },
@@ -562,6 +625,11 @@ export function useGameStore(
         else copy[flowerCode] = nextCount;
         return copy;
       });
+      const now = Date.now();
+      setHasPlantedSeed(true);
+      setPlantedAt(now);
+      setCareBoostPct(0);
+      setNowMs(now);
       setCurrentPlantCode(flowerCode);
       setSlotActions(EMPTY_SLOT_ACTIONS);
       setSlotClaimed(EMPTY_SLOT_CLAIMED);
@@ -580,6 +648,15 @@ export function useGameStore(
     },
     [seedBag, showToast]
   );
+
+  const plantFirstAvailableSeed = useCallback(() => {
+    const firstCode = Object.keys(seedBag).find((k) => (seedBag[k] ?? 0) > 0);
+    if (!firstCode) {
+      showToast('Túi hạt đang trống! Qua mục Trao đổi để kiếm thêm hạt nhé.');
+      return false;
+    }
+    return plantSeedFromBag(firstCode);
+  }, [plantSeedFromBag, seedBag, showToast]);
 
   const pickRandomSeed = useCallback(() => {
     const seasonInfo = SEASONS.find((s) => s.key === activeSeason);
@@ -692,28 +769,14 @@ export function useGameStore(
   }, [rollGift]);
 
   const replant = useCallback(() => {
-    const nextCode = lastWonSeedCode ?? pickRandomSeed().code;
-    // Dùng 1 hạt vừa nhận để gieo vào chậu
-    setSeedBag((prev) => {
-      const cur = prev[nextCode] ?? 0;
-      if (cur <= 0) return prev;
-      const copy = { ...prev };
-      if (cur === 1) delete copy[nextCode];
-      else copy[nextCode] = cur - 1;
-      return copy;
-    });
     setLastWonSeedCode(null);
-    nextDay(nextCode);
+    setHasPlantedSeed(false);
+    setPlantedAt(null);
+    setCareBoostPct(0);
+    nextDay();
     setGiftModal(null);
     setTab('garden');
-    setFx('plant');
-    setHappy(true);
-    if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
-    fxTimerRef.current = setTimeout(() => {
-      setHappy(false);
-      setFx(null);
-    }, 1600);
-  }, [lastWonSeedCode, nextDay, pickRandomSeed]);
+  }, [nextDay]);
 
   const goToGiftsAfterHarvest = useCallback(() => {
     replant();
@@ -846,8 +909,11 @@ export function useGameStore(
     setSlotClaimed(EMPTY_SLOT_CLAIMED);
     setWaterToday(0);
     setFertilizerToday(0);
+    setHasPlantedSeed(false);
+    setPlantedAt(null);
+    setCareBoostPct(0);
     setCurrentPlantCode(STARTER_FLOWER_CODE);
-    setSeedBag({});
+    setSeedBag({ [STARTER_FLOWER_CODE]: 1 });
     setLastWonSeedCode(null);
     setHarvestedTotal(0);
     setCareDays(0);
@@ -887,6 +953,8 @@ export function useGameStore(
       hasJournalNotification,
       completedSlotsCount,
       usedToday,
+      hasPlantedSeed,
+      growthPercent,
       currentPlant,
       seedBag,
       totalSeedsInBag,
@@ -933,6 +1001,7 @@ export function useGameStore(
       completeAllSlotsToday,
       simulateDays,
       plantSeedFromBag,
+      plantFirstAvailableSeed,
       addDemoRandomSeed,
       openHarvestModal,
       triggerOpenGiftBox,

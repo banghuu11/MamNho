@@ -13,7 +13,7 @@ export function useSoundscape(
   const [soundOn, setSoundOn] = useState(false);
   const [musicEnabled, setMusicEnabled] = useState(true);
   const [ambienceEnabled, setAmbienceEnabled] = useState(true);
-  const [musicStyle, setMusicStyle] = useState<MusicStyle>('lofi_guitar');
+  const [musicStyle, setMusicStyle] = useState<MusicStyle>('warm_piano');
 
   useEffect(() => {
     soundEngine.updateEnvironment(weather, wind, slot);

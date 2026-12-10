@@ -5,10 +5,19 @@ import { NativeSoundBackend } from './nativeSoundBackend';
 
 type AudioCtx = AudioContext;
 
-export type MusicStyle = 'lofi_guitar' | 'music_box' | 'ambient_pad';
+export type MusicStyle =
+  | 'warm_piano'
+  | 'kalimba_garden'
+  | 'harp_breeze'
+  | 'rhodes_cafe'
+  | 'music_box'
+  | 'ambient_pad';
 
 export const MUSIC_STYLE_LABELS: Record<MusicStyle, string> = {
-  lofi_guitar: 'Lo-fi Guitar',
+  warm_piano: 'Piano ấm áp',
+  kalimba_garden: 'Kalimba',
+  harp_breeze: 'Đàn hạc',
+  rhodes_cafe: 'Jazz quán quen',
   music_box: 'Hộp nhạc',
   ambient_pad: 'Không gian',
 };
@@ -33,7 +42,7 @@ class SoundEngine {
 
   private musicEnabled = true;
   private ambienceEnabled = true;
-  private musicStyle: MusicStyle = 'lofi_guitar';
+  private musicStyle: MusicStyle = 'warm_piano';
   private muted = true; // Starts muted until first user tap (browser autoplay policy)
 
   private currentWeather: WeatherCondition = 'mild_sun';
@@ -151,17 +160,46 @@ class SoundEngine {
     if (this.musicTimer) clearInterval(this.musicTimer);
     if (this.natureTimer) clearInterval(this.natureTimer);
 
-    // 1. Lo-fi Acoustic Guitar fingerpicking pattern: Cmaj7 -> Am7 -> Fmaj7 -> G6
-    const guitarChords: number[][] = [
-      [130.81, 196.0, 246.94, 329.63, 392.0], // Cmaj7
-      [110.0, 164.81, 220.0, 261.63, 329.63], // Am7
-      [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj7
-      [196.0, 246.94, 293.66, 329.63, 392.0], // G6
+    // 1. Warm Felt Piano (cozy Ghibli-inspired progression: Cmaj9 -> Am9 -> Fmaj9 -> G6)
+    const pianoLeftChords: number[][] = [
+      [130.81, 196.0, 246.94, 293.66], // Cmaj9
+      [110.0, 164.81, 220.0, 246.94],  // Am9
+      [174.61, 220.0, 261.63, 329.63], // Fmaj7
+      [196.0, 246.94, 293.66, 329.63], // G6
     ];
-    // Fingerpicking order across 8 eighth-note steps per bar
-    const pickPattern = [0, 2, 3, 4, 2, 3, 4, 3];
+    // Lyrical right-hand melody across 32 steps (0 = gentle breathing rest)
+    const pianoRightMelody: number[] = [
+      523.25, 0, 659.25, 587.33, 523.25, 0, 392.0, 0,
+      440.0, 0, 523.25, 493.88, 392.0, 0, 329.63, 0,
+      349.23, 0, 440.0, 523.25, 587.33, 0, 523.25, 0,
+      493.88, 0, 587.33, 523.25, 392.0, 0, 0, 0,
+    ];
 
-    // 2. Music-Box Lullaby Waltz (3/4 feel, gentle high crystal notes)
+    // 2. Kalimba Garden (bright woody pentatonic thumb-piano)
+    const kalimbaScale: number[] = [
+      392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 659.25, 587.33,
+      523.25, 0, 587.33, 659.25, 523.25, 440.0, 392.0, 0,
+      329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 523.25, 0,
+      440.0, 392.0, 523.25, 587.33, 523.25, 0, 392.0, 0,
+    ];
+
+    // 3. Harp Breeze (flowing dreamy arpeggios)
+    const harpArps: number[][] = [
+      [261.63, 329.63, 392.0, 493.88, 523.25, 659.25, 523.25, 392.0], // Cmaj7
+      [220.0, 261.63, 329.63, 392.0, 440.0, 523.25, 440.0, 329.63],   // Am7
+      [174.61, 220.0, 261.63, 329.63, 349.23, 440.0, 349.23, 261.63], // Fmaj7
+      [196.0, 246.94, 293.66, 392.0, 493.88, 587.33, 493.88, 392.0],  // G6
+    ];
+
+    // 4. Rhodes Cafe (warm jazz 7th/9th electric piano chords)
+    const rhodesChords: number[][] = [
+      [174.61, 220.0, 261.63, 329.63, 392.0], // Fmaj9
+      [164.81, 196.0, 246.94, 293.66, 392.0], // Em7
+      [146.83, 174.61, 220.0, 261.63, 329.63], // Dm9
+      [130.81, 164.81, 196.0, 246.94, 293.66], // Cmaj9
+    ];
+
+    // 5. Music-Box Lullaby Waltz (3/4 feel, gentle high crystal notes)
     const musicBoxNotes: number[] = [
       523.25, 659.25, 783.99, 659.25, 587.33, 0,
       440.0, 523.25, 659.25, 523.25, 493.88, 0,
@@ -169,7 +207,7 @@ class SoundEngine {
       392.0, 493.88, 587.33, 523.25, 0, 0,
     ];
 
-    // 3. Ambient Zen Pads (slow breathing lush chords every 12 steps)
+    // 6. Ambient Zen Pads (slow breathing lush chords)
     const padChords: number[][] = [
       [130.81, 196.0, 246.94, 329.63],
       [146.83, 220.0, 261.63, 329.63],
@@ -180,25 +218,65 @@ class SoundEngine {
     this.musicTimer = setInterval(() => {
       if (this.muted || !this.musicEnabled || !this.ctx || !this.musicBus) return;
 
-      if (this.musicStyle === 'lofi_guitar') {
+      if (this.musicStyle === 'warm_piano') {
         const step = this.stepIndex % 32;
         const bar = Math.floor(step / 8);
         const beat = step % 8;
-        const chord = guitarChords[bar];
+        const chord = pianoLeftChords[bar];
 
-        // Warm plucked nylon guitar string
-        const noteFreq = chord[pickPattern[beat]];
-        this.playGuitarPluck(noteFreq, beat === 0 ? 0.068 : 0.044, 1.35);
-
-        // Soft lo-fi muted kick on beats 0 and 5, gentle shaker on 2 and 6
-        if (beat === 0 || beat === 5) {
-          this.playSoftKick();
-        } else if (beat === 2 || beat === 6) {
-          this.playSoftShaker();
-        }
-        // Subtle warm bass pad on downbeat
+        // Soft rolled left-hand chord on downbeat
         if (beat === 0) {
-          this.playWarmPadNote(chord[0] * 0.5, 0.025, 2.8);
+          chord.forEach((f, idx) => {
+            setTimeout(() => {
+              if (!this.muted && this.musicEnabled) {
+                this.playWarmPianoNote(f, idx === 0 ? 0.05 : 0.032, 2.9);
+              }
+            }, idx * 55);
+          });
+        } else if (beat === 4) {
+          this.playWarmPianoNote(chord[1], 0.026, 1.8);
+        } else if (beat === 6) {
+          this.playWarmPianoNote(chord[2], 0.022, 1.6);
+        }
+
+        const melFreq = pianoRightMelody[step];
+        if (melFreq > 0) {
+          this.playWarmPianoNote(melFreq, beat === 0 ? 0.052 : 0.044, 2.1);
+        }
+      } else if (this.musicStyle === 'kalimba_garden') {
+        const step = this.stepIndex % kalimbaScale.length;
+        const freq = kalimbaScale[step];
+        if (freq > 0) {
+          this.playKalimbaNote(freq, 0.055, 0.85);
+        }
+        if (step % 8 === 0) {
+          const bass = [130.81, 110.0, 174.61, 196.0][Math.floor(step / 8) % 4];
+          this.playWarmPadNote(bass, 0.022, 2.4);
+        }
+      } else if (this.musicStyle === 'harp_breeze') {
+        const step = this.stepIndex % 32;
+        const bar = Math.floor(step / 8);
+        const beat = step % 8;
+        const freq = harpArps[bar][beat];
+        this.playHarpNote(freq, beat === 0 ? 0.055 : 0.038, 2.2);
+        if (beat === 0) {
+          this.playWarmPadNote(harpArps[bar][0] * 0.5, 0.02, 3.0);
+        }
+      } else if (this.musicStyle === 'rhodes_cafe') {
+        const step = this.stepIndex % 32;
+        const bar = Math.floor(step / 8);
+        const beat = step % 8;
+        const chord = rhodesChords[bar];
+        if (beat === 0 || beat === 5) {
+          chord.forEach((f, idx) => {
+            setTimeout(() => {
+              if (!this.muted && this.musicEnabled) {
+                this.playRhodesNote(f, beat === 0 ? 0.032 : 0.022, 2.1);
+              }
+            }, idx * 28);
+          });
+        } else if (beat === 3) {
+          this.playRhodesNote(chord[4] * 1.5, 0.028, 1.3);
         }
       } else if (this.musicStyle === 'music_box') {
         const step = this.stepIndex % musicBoxNotes.length;
@@ -223,95 +301,143 @@ class SoundEngine {
       this.stepIndex++;
     }, 390);
 
-    // Periodic ambient details: birds in sunny day, crickets at night (thunder is synced directly to visual lightning bolts)
+    // Rich time-of-day nature ambience:
+    // - Morning/Noon: diverse clear birds (sparrow, songbird trill, garden dove)
+    // - Afternoon: resonant Vietnamese summer cicadas + occasional afternoon bird
+    // - Evening: clear multi-layered crickets
     this.natureTimer = setInterval(() => {
       if (this.muted || !this.ambienceEnabled || !this.ctx || !this.masterGain) return;
+      const isHeavyStorm = this.currentWeather === 'rain' || this.currentWeather === 'storm';
+      if (isHeavyStorm) return;
 
-      if (
-        (this.currentWeather === 'sunny' || this.currentWeather === 'mild_sun') &&
-        this.currentSlot !== 'evening' &&
-        Math.random() < 0.4
-      ) {
-        this.playBirdChirp();
-      } else if (
-        this.currentSlot === 'evening' &&
-        this.currentWeather !== 'rain' &&
-        this.currentWeather !== 'storm' &&
-        Math.random() < 0.45
-      ) {
-        this.playCricketPulse();
+      if (this.currentSlot === 'noon') {
+        // Morning / Noon: lively diverse birds
+        if (Math.random() < 0.72) {
+          this.playBirdChirp();
+        }
+      } else if (this.currentSlot === 'afternoon') {
+        // Afternoon: cicada chorus + occasional distant bird
+        const r = Math.random();
+        if (r < 0.65) {
+          this.playCicadaChorus();
+        } else if (r < 0.85) {
+          this.playBirdChirp();
+        }
+      } else {
+        // Evening: clear, layered night crickets
+        if (Math.random() < 0.78) {
+          this.playCricketPulse();
+        }
       }
-    }, 3400);
+    }, 2000);
   }
 
-  private playGuitarPluck(freq: number, volume: number, duration: number) {
+  private playWarmPianoNote(freq: number, volume: number, duration: number) {
     if (!this.ctx || !this.musicBus) return;
     const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(freq, t);
 
-    // Pluck lowpass envelope mimics warm nylon acoustic string decay
+    // Warm felt piano: pure sine fundamental + gentle triangle overtone
+    const osc1 = this.ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, t);
+
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, t);
+    const overtoneGain = this.ctx.createGain();
+    overtoneGain.gain.setValueAtTime(0.18, t);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.02, t + 0.55);
+
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.min(2200, freq * 5), t);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(260, freq * 1.4), t + 0.35);
+    filter.frequency.setValueAtTime(Math.min(1800, freq * 3.4), t);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 1.35), t + duration * 0.75);
 
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(volume, t + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.022);
+    env.gain.exponentialRampToValueAtTime(volume * 0.35, t + 0.55);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicBus);
-    osc.start(t);
-    osc.stop(t + duration + 0.05);
+    osc1.connect(filter);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(filter);
+    filter.connect(env);
+    env.connect(this.musicBus);
+
+    osc1.start(t);
+    osc2.start(t);
+    osc1.stop(t + duration + 0.06);
+    osc2.stop(t + duration + 0.06);
   }
 
-  private playSoftKick() {
+  private playHarpNote(freq: number, volume: number, duration: number) {
     if (!this.ctx || !this.musicBus) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(110, t);
-    osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
 
-    gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.08, t + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    const harmonic = this.ctx.createOscillator();
+    harmonic.type = 'sine';
+    harmonic.frequency.setValueAtTime(freq * 2, t);
+    const hGain = this.ctx.createGain();
+    hGain.gain.setValueAtTime(0.22, t);
+    hGain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
 
-    osc.connect(gain);
-    gain.connect(this.musicBus);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    osc.connect(env);
+    harmonic.connect(hGain);
+    hGain.connect(env);
+    env.connect(this.musicBus);
     osc.start(t);
-    osc.stop(t + 0.2);
+    harmonic.start(t);
+    osc.stop(t + duration + 0.04);
+    harmonic.stop(t + duration + 0.04);
   }
 
-  private playSoftShaker() {
+  private playRhodesNote(freq: number, volume: number, duration: number) {
     if (!this.ctx || !this.musicBus) return;
     const t = this.ctx.currentTime;
-    const len = Math.floor(this.ctx.sampleRate * 0.05);
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 5200;
+    // Classic Rhodes bell tine + warm tremolo
+    const tine = this.ctx.createOscillator();
+    tine.type = 'sine';
+    tine.frequency.setValueAtTime(freq * 3, t);
+    const tineGain = this.ctx.createGain();
+    tineGain.gain.setValueAtTime(0.14, t);
+    tineGain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
 
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.018, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    const lfo = this.ctx.createOscillator();
+    lfo.frequency.value = 4.2;
+    const lfoDepth = this.ctx.createGain();
+    lfoDepth.gain.value = volume * 0.18;
 
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.musicBus);
-    src.start(t);
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.018);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(env.gain);
+    osc.connect(env);
+    tine.connect(tineGain);
+    tineGain.connect(env);
+    env.connect(this.musicBus);
+
+    osc.start(t);
+    tine.start(t);
+    lfo.start(t);
+    osc.stop(t + duration + 0.05);
+    tine.stop(t + 0.22);
+    lfo.stop(t + duration + 0.05);
   }
 
   private playMusicBoxBell(freq: number, volume: number, duration: number) {
@@ -449,43 +575,139 @@ class SoundEngine {
   private playBirdChirp() {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    const base = 2100 + Math.random() * 600;
-    [0, 0.14].forEach((offset) => {
-      if (!this.ctx || !this.masterGain) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(base, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.28, now + offset + 0.06);
-      osc.frequency.exponentialRampToValueAtTime(base * 0.95, now + offset + 0.11);
+    const species = Math.floor(Math.random() * 3);
 
-      gain.gain.setValueAtTime(0.0001, now + offset);
-      gain.gain.linearRampToValueAtTime(0.022, now + offset + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.12);
+    if (species === 0) {
+      // 1. Bright sparrow triple chirp
+      const base = 2300 + Math.random() * 550;
+      [0, 0.13, 0.28].forEach((offset, i) => {
+        if (!this.ctx || !this.masterGain) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * (i === 1 ? 1.12 : 1), now + offset);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.38, now + offset + 0.055);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + offset + 0.11);
 
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.14);
-    });
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.062, now + offset + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.13);
+      });
+    } else if (species === 1) {
+      // 2. Melodious garden songbird warble
+      const notes = [2650, 3250, 2950, 3550];
+      notes.forEach((freq, idx) => {
+        if (!this.ctx || !this.masterGain) return;
+        const t = now + idx * 0.11;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.15, t + 0.07);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.055, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.11);
+      });
+    } else {
+      // 3. Soft warm morning dove coo (2 gentle low notes)
+      [0, 0.24].forEach((offset, idx) => {
+        if (!this.ctx || !this.masterGain) return;
+        const t = now + offset;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(idx === 0 ? 720 : 610, t);
+        osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 640 : 540, t + 0.2);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.052, t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.24);
+      });
+    }
+  }
+
+  private playCicadaChorus() {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const dur = 1.9 + Math.random() * 0.8;
+
+    // Soft distant afternoon cicada shimmer: filtered organic noise (no harsh sawtooth)
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / this.ctx.sampleRate;
+      // Gentle rhythmic cicada pulse envelope (~16Hz shimmer)
+      const shimmer = 0.65 + 0.35 * Math.sin(2 * Math.PI * 16 * t);
+      data[i] = (Math.random() * 2 - 1) * shimmer;
+    }
+
+    const noiseSrc = this.ctx.createBufferSource();
+    noiseSrc.buffer = buf;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 3150 + Math.random() * 250;
+    bp.Q.value = 3.4;
+
+    // Warm lowpass ceiling so it never sounds piercing
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3900;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.028, now + 0.45);
+    env.gain.setValueAtTime(0.024, now + dur - 0.55);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    noiseSrc.connect(bp);
+    bp.connect(lp);
+    lp.connect(env);
+    env.connect(this.masterGain);
+    noiseSrc.start(now);
   }
 
   private playCricketPulse() {
     if (!this.ctx || !this.masterGain) return;
     const now = this.ctx.currentTime;
-    for (let i = 0; i < 3; i++) {
-      const t = now + i * 0.09;
+    const isClose = Math.random() < 0.65;
+    const pulses = isClose ? 4 : 5;
+    const freq = isClose ? 3950 + Math.random() * 200 : 4550 + Math.random() * 220;
+    const vol = isClose ? 0.038 : 0.024;
+
+    for (let i = 0; i < pulses; i++) {
+      const t = now + i * 0.085;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(4100, t);
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.linearRampToValueAtTime(freq * 1.03, t + 0.03);
+
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.009, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.068);
+
       osc.connect(gain);
       gain.connect(this.masterGain);
       osc.start(t);
-      osc.stop(t + 0.07);
+      osc.stop(t + 0.075);
     }
   }
 

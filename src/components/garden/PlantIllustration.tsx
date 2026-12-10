@@ -15,6 +15,7 @@ import { PlantStage } from '../../types/game';
 
 interface PlantIllustrationProps {
   stage: PlantStage;
+  hasSeed?: boolean;
   flower?: DigitalGiftItem;
   potStyle?: PotStyle;
   happy?: boolean;
@@ -90,6 +91,7 @@ function BotanicalLeaf({
 
 export function PlantIllustration({
   stage,
+  hasSeed = true,
   flower,
   potStyle = 'terracotta',
   happy = false,
@@ -225,6 +227,10 @@ export function PlantIllustration({
   });
 
   const renderPlantFoliage = () => {
+    if (!hasSeed) {
+      return null;
+    }
+
     if (stage === 0) {
       return (
         <G>

@@ -5,7 +5,10 @@ import { WeatherCondition } from '../hooks/useRealtimeWeather';
 import type { MusicStyle } from './soundEngine';
 
 const BGM_SOURCES: Record<MusicStyle, number> = {
-  lofi_guitar: require('../../assets/audio/bgm_lofi_guitar.wav'),
+  warm_piano: require('../../assets/audio/bgm_warm_piano.wav'),
+  kalimba_garden: require('../../assets/audio/bgm_kalimba_garden.wav'),
+  harp_breeze: require('../../assets/audio/bgm_harp_breeze.wav'),
+  rhodes_cafe: require('../../assets/audio/bgm_rhodes_cafe.wav'),
   music_box: require('../../assets/audio/bgm_music_box.wav'),
   ambient_pad: require('../../assets/audio/bgm_ambient_pad.wav'),
 };
@@ -28,7 +31,7 @@ const SFX_SOURCES = {
 export class NativeSoundBackend {
   private initialized = false;
   private bgmPlayer: AudioPlayer | null = null;
-  private bgmStyle: MusicStyle = 'lofi_guitar';
+  private bgmStyle: MusicStyle = 'warm_piano';
   private rainPlayer: AudioPlayer | null = null;
   private windPlayer: AudioPlayer | null = null;
   private sfxPlayers: Partial<Record<keyof typeof SFX_SOURCES, AudioPlayer>> = {};

@@ -9,7 +9,6 @@ import {
   DigitalGiftItem,
   PotStyle,
   SEASONS,
-  STAGE_LABELS,
   Season,
   WallColor,
   WallPattern,
@@ -22,6 +21,7 @@ import { ActionFx, CareType, PlantStage } from '../types/game';
 
 interface GardenScreenProps {
   completedSlotsCount: number;
+  growthPercent: number;
   currentSlot: CareSlot;
   slotClaimed: boolean;
   waterDone: boolean;
@@ -43,25 +43,22 @@ interface GardenScreenProps {
   temperature: number | null;
   weatherLabel: string;
   stage: PlantStage;
+  hasPlantedSeed: boolean;
   happy: boolean;
   fx: ActionFx | null;
   ready: boolean;
   totalSeedsInBag: number;
   onCare: (type: CareType) => void;
+  onPlantSeed: () => void;
   onHarvest: () => void;
   onOpenSeedBag: () => void;
   onOpenJournal: () => void;
   onOpenDecor: () => void;
-  onApplyRoomPreset: (preset: {
-    wallPattern: WallPattern;
-    wallColor: WallColor;
-    frameStyle: WindowFrameStyle;
-    potStyle: PotStyle;
-  }) => void;
 }
 
 export function GardenScreen({
   completedSlotsCount,
+  growthPercent,
   currentSlot,
   slotClaimed,
   waterDone,
@@ -79,25 +76,28 @@ export function GardenScreen({
   temperature,
   weatherLabel,
   stage,
+  hasPlantedSeed,
   happy,
   fx,
   ready,
   totalSeedsInBag,
   onCare,
+  onPlantSeed,
   onHarvest,
   onOpenSeedBag,
   onOpenJournal,
   onOpenDecor,
-  onApplyRoomPreset,
 }: GardenScreenProps) {
   const { colors } = useTheme();
   const seasonLabel = SEASONS.find((s) => s.key === season)?.label ?? 'Xuân';
-  const stageLabel = STAGE_LABELS[stage] ?? 'hạt';
+  const weatherPillText =
+    temperature !== null ? `${temperature}°C · ${weatherLabel}` : weatherLabel;
 
   return (
     <View>
       <WindowScene
         stage={stage}
+        hasPlantedSeed={hasPlantedSeed}
         flower={currentPlant}
         potStyle={potStyle}
         wallPattern={wallPattern}
@@ -120,43 +120,42 @@ export function GardenScreen({
             Mùa {seasonLabel}
           </Text>
         </View>
-        <View style={[styles.metaPill, { backgroundColor: colors.rose, borderColor: colors.line }]}>
-          <Text style={[styles.metaPillText, { color: colors.sageStrong }]}>
-            Trạng thái: {stageLabel}
+        <View style={[styles.metaPill, styles.weatherPill, { backgroundColor: colors.rose, borderColor: colors.line }]}>
+          <Text
+            style={[styles.metaPillText, { color: colors.sageStrong }]}
+            numberOfLines={1}
+          >
+            {weatherPillText}
           </Text>
         </View>
       </View>
 
       <View style={styles.statRow}>
         <Text style={[styles.statLabel, { color: colors.muted }]}>
-          Hôm nay
+          Tiến độ
         </Text>
-        <ProgressBar progress={completedSlotsCount / 3} />
+        <ProgressBar progress={growthPercent / 100} />
         <Text style={[styles.statValue, { color: colors.ink }]}>
-          {completedSlotsCount}/3 cữ
+          {growthPercent}%
         </Text>
       </View>
 
       <CareActions
         ready={ready}
+        hasPlantedSeed={hasPlantedSeed}
         currentSlot={currentSlot}
         slotClaimed={slotClaimed}
         waterDone={waterDone}
         fertilizerDone={fertilizerDone}
         streakDays={streakDays}
-        potStyle={potStyle}
-        wallPattern={wallPattern}
-        wallColor={wallColor}
-        frameStyle={frameStyle}
-        equippedDecor={equippedDecor}
         currentPlant={currentPlant}
         totalSeedsInBag={totalSeedsInBag}
         onCare={onCare}
+        onPlantSeed={onPlantSeed}
         onHarvest={onHarvest}
         onOpenSeedBag={onOpenSeedBag}
         onOpenJournal={onOpenJournal}
         onOpenDecor={onOpenDecor}
-        onApplyRoomPreset={onApplyRoomPreset}
       />
     </View>
   );
@@ -175,6 +174,9 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 99,
     borderWidth: 1,
+  },
+  weatherPill: {
+    flexShrink: 1,
   },
   metaPillText: {
     fontSize: 11.5,
