@@ -52,7 +52,28 @@ interface CareActionsProps {
   onOpenDecor: () => void;
 }
 
-export function CareActions({
+const SlotCountdown = React.memo(function SlotCountdown({
+  color,
+}: {
+  color: string;
+}) {
+  const [countdown, setCountdown] = useState(() => getNextSlotCountdown());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown(getNextSlotCountdown());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <Text style={[styles.countdownText, { color }]}>
+      Còn {countdown.formatted} tới cữ {countdown.nextLabel}
+    </Text>
+  );
+});
+
+export const CareActions = React.memo(function CareActions({
   ready,
   currentSlot,
   slotClaimed,
@@ -67,14 +88,6 @@ export function CareActions({
   onOpenDecor,
 }: CareActionsProps) {
   const { colors } = useTheme();
-  const [countdown, setCountdown] = useState(() => getNextSlotCountdown());
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown(getNextSlotCountdown());
-    }, 30000);
-    return () => clearInterval(timer);
-  }, []);
 
   const currentSlotInfo =
     CARE_SLOTS.find((s) => s.key === currentSlot) ?? CARE_SLOTS[0];
@@ -95,9 +108,7 @@ export function CareActions({
             Chuỗi {streakDays} ngày
           </Text>
         </View>
-        <Text style={[styles.countdownText, { color: colors.muted }]}>
-          Còn {countdown.formatted} tới cữ {countdown.nextLabel}
-        </Text>
+        <SlotCountdown color={colors.muted} />
       </View>
 
       {/* % Progress Bar toward next Sill Decor */}
@@ -255,7 +266,7 @@ export function CareActions({
       {renderProgressAndDecorCard()}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   section: {

@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { CareSlot, WindStrength } from '../constants/game';
 import { WeatherCondition } from '../hooks/useRealtimeWeather';
+import { NativeSoundBackend } from './nativeSoundBackend';
 
 type AudioCtx = AudioContext;
 
@@ -18,9 +19,10 @@ export const MUSIC_STYLE_LABELS: Record<MusicStyle, string> = {
  * - Real-time weather ambience (drizzle, rain, thunder, wind whoosh, daytime birds, night crickets)
  * - Gentle UI & care SFX (water pour, fertilizer chime, seed plant, harvest sparkle)
  *
- * On native mobile platforms, safely no-ops until local audio assets / expo-audio are bundled.
+ * On iOS/Android native platforms, delegates to NativeSoundBackend (expo-audio).
  */
 class SoundEngine {
+  private nativeBackend = Platform.OS !== 'web' ? new NativeSoundBackend() : null;
   private ctx: AudioCtx | null = null;
   private masterGain: GainNode | null = null;
   private musicBus: GainNode | null = null;
@@ -381,6 +383,10 @@ class SoundEngine {
 
   public playThunder() {
     if (this.muted || !this.ambienceEnabled) return;
+    if (this.nativeBackend) {
+      this.nativeBackend.playOneShot('thunder', 0.8);
+      return;
+    }
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
@@ -528,6 +534,10 @@ class SoundEngine {
 
   public setMuted(muted: boolean) {
     this.muted = muted;
+    if (this.nativeBackend) {
+      this.nativeBackend.setMuted(muted);
+      return;
+    }
     if (!muted) {
       this.ensureContext();
     }
@@ -545,6 +555,10 @@ class SoundEngine {
       this.musicStyle = musicStyle;
       this.stepIndex = 0;
     }
+    if (this.nativeBackend) {
+      this.nativeBackend.setSettings(musicEnabled, ambienceEnabled, musicStyle);
+      return;
+    }
     this.applyAmbienceLevels();
   }
 
@@ -556,11 +570,19 @@ class SoundEngine {
     this.currentWeather = weather;
     this.currentWind = wind;
     this.currentSlot = slot;
+    if (this.nativeBackend) {
+      this.nativeBackend.updateEnvironment(weather, wind);
+      return;
+    }
     this.applyAmbienceLevels();
   }
 
   public playSfx(kind: 'water' | 'fertilizer' | 'plant' | 'chime') {
     if (this.muted || !this.ambienceEnabled) return;
+    if (this.nativeBackend) {
+      this.nativeBackend.playOneShot(kind, 0.72);
+      return;
+    }
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
 
@@ -600,6 +622,7 @@ class SoundEngine {
     }
   }
   public dispose() {
+    this.nativeBackend?.dispose();
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;

@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import {
   CARE_SLOTS,
@@ -112,10 +113,40 @@ const EMPTY_SLOT_CLAIMED: Record<CareSlot, boolean> = {
 
 const STARTER_FLOWER_CODE = 'daisy'; // 1 hạt giống khởi đầu: Cúc họa mi
 
+interface PersistedGameState {
+  day: number;
+  slotActions: Record<CareSlot, SlotActionState>;
+  slotClaimed: Record<CareSlot, boolean>;
+  waterToday: number;
+  fertilizerToday: number;
+  currentPlantCode: string;
+  seedBag: Record<string, number>;
+  harvestedTotal: number;
+  careDays: number;
+  streakDays: number;
+  countedToday: boolean;
+  potStyle: PotStyle;
+  equippedDecor: {
+    left: DecorItemCode | null;
+    right: DecorItemCode | null;
+    top: DecorItemCode | null;
+  };
+  logs: CareLog[];
+  stock: number;
+  collection: string[];
+  tradeOffers: TradeOffer[];
+  pendingGifts: GiftClaim[];
+  completedClaims: Record<string, string>;
+  onboardingStep: number;
+}
+
 export function useGameStore(
   activeSeason: Season = getCurrentSeason(),
-  flowerCatalog: DigitalGiftItem[] = DIGITAL_COLLECTION
+  flowerCatalog: DigitalGiftItem[] = DIGITAL_COLLECTION,
+  userId?: string
 ) {
+  const storageKey = `mamnho:game_state:v1:${userId || 'guest'}`;
+  const hydratedKeyRef = useRef<string | null>(null);
   const [tab, setTab] = useState<NavTab>('garden');
   const [day, setDay] = useState(1);
   const [currentSlot, setCurrentSlot] = useState<CareSlot>(() => getCurrentCareSlot());
@@ -168,6 +199,114 @@ export function useGameStore(
 
   const fxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Dọn timer khi unmount
+  useEffect(() => {
+    return () => {
+      if (fxTimerRef.current) clearTimeout(fxTimerRef.current);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Tự động nạp tiến trình đã lưu theo tài khoản
+  useEffect(() => {
+    let cancelled = false;
+    hydratedKeyRef.current = null;
+
+    const load = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(storageKey);
+        if (cancelled) return;
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<PersistedGameState>;
+          if (typeof parsed.day === 'number') setDay(parsed.day);
+          if (parsed.slotActions) setSlotActions(parsed.slotActions);
+          if (parsed.slotClaimed) setSlotClaimed(parsed.slotClaimed);
+          if (typeof parsed.waterToday === 'number') setWaterToday(parsed.waterToday);
+          if (typeof parsed.fertilizerToday === 'number') setFertilizerToday(parsed.fertilizerToday);
+          if (typeof parsed.currentPlantCode === 'string') setCurrentPlantCode(parsed.currentPlantCode);
+          if (parsed.seedBag) setSeedBag(parsed.seedBag);
+          if (typeof parsed.harvestedTotal === 'number') setHarvestedTotal(parsed.harvestedTotal);
+          if (typeof parsed.careDays === 'number') setCareDays(parsed.careDays);
+          if (typeof parsed.streakDays === 'number') setStreakDays(parsed.streakDays);
+          if (typeof parsed.countedToday === 'boolean') setCountedToday(parsed.countedToday);
+          if (parsed.potStyle) setPotStyle(parsed.potStyle);
+          if (parsed.equippedDecor) setEquippedDecor(parsed.equippedDecor);
+          if (Array.isArray(parsed.logs)) setLogs(parsed.logs);
+          if (typeof parsed.stock === 'number') setStock(parsed.stock);
+          if (Array.isArray(parsed.collection)) setCollection(parsed.collection);
+          if (Array.isArray(parsed.tradeOffers)) setTradeOffers(parsed.tradeOffers);
+          if (Array.isArray(parsed.pendingGifts)) setPendingGifts(parsed.pendingGifts);
+          if (parsed.completedClaims) setCompletedClaims(parsed.completedClaims);
+          if (typeof parsed.onboardingStep === 'number') setOnboardingStep(parsed.onboardingStep);
+        }
+      } catch {
+        // Bỏ qua nếu dữ liệu lưu bị hỏng
+      } finally {
+        if (!cancelled) {
+          hydratedKeyRef.current = storageKey;
+        }
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [storageKey]);
+
+  // Tự động lưu tiến trình vào AsyncStorage (debounce 250ms)
+  useEffect(() => {
+    if (hydratedKeyRef.current !== storageKey) return;
+    const timer = setTimeout(() => {
+      const payload: PersistedGameState = {
+        day,
+        slotActions,
+        slotClaimed,
+        waterToday,
+        fertilizerToday,
+        currentPlantCode,
+        seedBag,
+        harvestedTotal,
+        careDays,
+        streakDays,
+        countedToday,
+        potStyle,
+        equippedDecor,
+        logs,
+        stock,
+        collection,
+        tradeOffers,
+        pendingGifts,
+        completedClaims,
+        onboardingStep,
+      };
+      AsyncStorage.setItem(storageKey, JSON.stringify(payload)).catch(() => {});
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [
+    storageKey,
+    day,
+    slotActions,
+    slotClaimed,
+    waterToday,
+    fertilizerToday,
+    currentPlantCode,
+    seedBag,
+    harvestedTotal,
+    careDays,
+    streakDays,
+    countedToday,
+    potStyle,
+    equippedDecor,
+    logs,
+    stock,
+    collection,
+    tradeOffers,
+    pendingGifts,
+    completedClaims,
+    onboardingStep,
+  ]);
 
   const slotDone: Record<CareSlot, boolean> = {
     noon: slotActions.noon.water || slotActions.noon.fertilizer,
@@ -708,7 +847,8 @@ export function useGameStore(
     setGiftModal(null);
     setOnboardingStep(0);
     setDemoModal(false);
-  }, []);
+    AsyncStorage.removeItem(storageKey).catch(() => {});
+  }, [storageKey]);
 
   const hasUnreadGifts = pendingGifts.some((g) => !completedClaims[g.id]);
 

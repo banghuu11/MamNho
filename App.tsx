@@ -50,7 +50,11 @@ export default function App() {
 
   const [seasonOverride, setSeasonOverride] = useState<Season | null>(null);
   const activeSeason = seasonOverride ?? getCurrentSeason();
-  const { state, actions } = useGameStore(activeSeason, catalog.activeFlowers);
+  const { state, actions } = useGameStore(
+    activeSeason,
+    catalog.activeFlowers,
+    auth.user?.id
+  );
   const { weather: liveWeather } = useRealtimeWeather();
   const [weatherOverride, setWeatherOverride] = useState<WeatherCondition | null>(null);
   const [bannerDismissedSlot, setBannerDismissedSlot] = useState<string | null>(null);
